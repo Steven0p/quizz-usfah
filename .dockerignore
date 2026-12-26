@@ -1,0 +1,10 @@
+# Se sèlman backend/ ak frontend/ ki ale sou sèvè a; sekrè ak repons kesyon yo rete lokal
+*
+!Dockerfile
+!backend
+!frontend
+**/node_modules
+**/.env
+**/.env.*
+frontend/dist
+backend/test

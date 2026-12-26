@@ -1,0 +1,25 @@
+{
+  "brand": "USFAH-Kwiz",
+  "tagline": "Teste konesans ou. Genyen chak mwa.",
+  "brief": "Yon jwèt kesyon-repons peye pou granmoun an Ayiti, sitou sou telefòn, ak yon pri 10 000 goud chak mwa.",
+  "adjectives": ["klè", "serye", "rapid", "konpetitif"],
+  "criteria": "Li klè a 16 px, li mache nan yon sèl koulè, li montre yon jwèt kont lè a.",
+  "industry": "consumer-app",
+  "nav": ["Jwe", "Klasman", "Gayan"],
+  "brand_color": "#17365d",
+  "greyscale": false,
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Kwonomèt K",
+      "symbol": "../logo/symbol.svg",
+      "lockup": "../logo/horizontal.svg",
+      "symbol_on_tile": "../logo/symbol-reversed.svg",
+      "lockup_on_dark": "../logo/horizontal-reversed.svg",
+      "idea": "Zegwi yon kwonomèt fòme yon K.",
+      "rationale": ["K a se premye lèt Kwiz", "Kwonomèt la montre 20 segonn yo", "Gen yon vèsyon senp pou ti gwosè"]
+    }
+  ],
+  "recommendation": "Kwonomèt K (chwazi).",
+  "next_steps": ["Konfime koulè yo", "Verifye si mak la disponib", "Jwenn akò ekri pou non USFAH si sa nesesè"]
+}

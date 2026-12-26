@@ -1,0 +1,15 @@
+# Sekrè ak done lokal
+.devdb/
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+# Depo a piblik: kesyon yo gen bon repons yo, yo pa dwe ladan l
+kesyon/
+# Dokiman ak dosye ki pa fè pati kòd la
+*.pdf
+Bouton/
+haiti-payments-main/
+logo-design-skill-main/
+fontawesome-free-7.3.1-desktop/

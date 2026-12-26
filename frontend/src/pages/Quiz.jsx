@@ -1,0 +1,177 @@
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faGifts, faPlay, faRankingStar, faRotate, faStopwatch } from '@fortawesome/free-solid-svg-icons';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
+import { api } from '../api';
+import { useAuth } from '../auth';
+import { quizText, t } from '../i18n';
+import { Alert, Spinner } from '../ui';
+
+const LETTERS = ['A', 'B', 'C', 'D'];
+const LANGS = { ht: 'Kreyòl', fr: 'Français' };
+
+export default function Quiz() {
+  const { user } = useAuth();
+  const [view, setView] = useState(null); // null = ap chaje
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [left, setLeft] = useState(0);
+  const [rank, setRank] = useState(null);
+  const [seconds, setSeconds] = useState(20);
+  const [lang, setLang] = useState(() => (localStorage.getItem('quizLang') === 'fr' ? 'fr' : 'ht'));
+  const endsAt = useRef(0);
+  const sending = useRef(false);
+
+  const chooseLang = (value) => { setLang(value); localStorage.setItem('quizLang', value); };
+
+  const show = useCallback((next) => {
+    if (next.lang) setLang(next.lang); // tès ki deja ouvè a kenbe lang li
+    if (next.status === 'in_progress') {
+      endsAt.current = Date.now() + next.secondsLeft * 1000;
+      setLeft(next.secondsLeft);
+    }
+    setView(next);
+  }, []);
+
+  const call = useCallback(async (fn) => {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      show(await fn());
+    } catch (e) {
+      if (e.code === 'NO_ATTEMPT') setView({ status: 'ready' });
+      else setError(e);
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  }, [show]);
+
+  useEffect(() => { api.get('/config').then((c) => setSeconds(c.secondsPerQuestion), () => {}); }, []);
+
+  // Retounen nan tès ki ouvè a, si genyen
+  const resume = useCallback(() => call(() => api.get('/attempts/current')), [call]);
+  useEffect(() => { if (user.role === 'player') resume(); }, [resume, user.role]);
+
+  const answer = useCallback((choice) => call(
+    () => api.post('/attempts/current/answer', { position: view.position, choice }),
+  ), [call, view?.position]);
+
+  // Kwonomèt afiche a; se sèvè a ki deside vre
+  useEffect(() => {
+    if (view?.status !== 'in_progress') return undefined;
+    let sent = false;
+    const timer = setInterval(() => {
+      const s = Math.max(0, Math.ceil((endsAt.current - Date.now()) / 1000));
+      setLeft(s);
+      if (s === 0 && !sent && !sending.current) { sent = true; answer(null); }
+    }, 250);
+    return () => clearInterval(timer);
+  }, [view, answer]);
+
+  useEffect(() => {
+    if (view?.status === 'finished') api.get('/attempts').then((r) => setRank(r.rank), () => {});
+  }, [view?.status]);
+
+  // Klavye: A–D oswa 1–4
+  useEffect(() => {
+    if (view?.status !== 'in_progress') return undefined;
+    const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const i = 'abcd'.indexOf(e.key.toLowerCase());
+      const choice = i >= 0 ? i : '1234'.indexOf(e.key);
+      if (choice >= 0 && e.key.length === 1) answer(choice);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [view, answer]);
+
+  if (user.role !== 'player') return <Navigate to="/admin" replace />;
+
+  const retry = error && <><Alert error={error} /><button className="btn-secondary" onClick={resume}><FontAwesomeIcon icon={faRotate} />{t.common.retry}</button></>;
+  if (!view) return retry || <Spinner />;
+
+  if (view.status === 'ready') return <Ready busy={busy} error={error} lang={lang} setLang={chooseLang} start={() => call(() => api.post('/attempts', { lang }))} />;
+
+  const q = quizText[lang];
+
+  if (view.status === 'finished') {
+    return (
+      <section className="card text-center" lang={lang}>
+        <FontAwesomeIcon icon={faGifts} className="mb-3 text-4xl text-gold" />
+        <h1>{q.done}</h1>
+        <p className="muted">{q.yourScore}</p>
+        <p className="mx-auto my-4 grid size-40 place-items-center rounded-full border-8 border-gold text-5xl font-extrabold text-navy">{view.score}</p>
+        {rank && <p className="font-semibold">{q.rank(rank)}</p>}
+        <Link className="btn-primary" to="/klasman"><FontAwesomeIcon icon={faRankingStar} />{t.nav.ranking}</Link>
+        <Link className="btn-secondary" to="/peman"><FontAwesomeIcon icon={faPlay} />{t.home.start}</Link>
+      </section>
+    );
+  }
+
+  const low = left <= 5;
+  return (
+    <section className="quiz" lang={lang}>
+      <div className="flex items-center justify-between gap-4">
+        <span className="text-sm font-semibold text-slate-500">{q.question(view.position, view.total)}</span>
+        <span className={`relative grid size-16 place-items-center ${low ? 'text-red-700' : 'text-navy'}`} role="timer">
+          <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90" aria-hidden="true">
+            <circle cx="18" cy="18" r="16" fill="none" className="stroke-slate-200" strokeWidth="3" />
+            <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" pathLength="100"
+              strokeDasharray={`${Math.min(100, (left / seconds) * 100)} 100`} className="transition-[stroke-dasharray] duration-1000 ease-linear motion-reduce:transition-none" />
+          </svg>
+          <span className="text-xl font-extrabold tabular-nums">{left}</span>
+          <span className="sr-only">{q.seconds}</span>
+        </span>
+      </div>
+      <progress className="sr-only" max={view.total} value={view.position - 1} />
+      <div className="my-3 h-2 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
+        <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${((view.position - 1) / view.total) * 100}%` }} />
+      </div>
+      <h1 className="card my-4 text-center text-xl wrap-anywhere">{view.question}</h1>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {view.options.map((o, i) => (
+          <button key={`${view.position}-${i}`} disabled={busy} onClick={() => answer(i)}
+            className="option group flex min-h-16 items-center gap-4 rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-left font-medium shadow-xs transition hover:border-navy active:scale-[.98] disabled:opacity-60">
+            <b className="grid size-9 shrink-0 place-items-center rounded-lg bg-navy/10 text-navy group-active:bg-navy group-active:text-white">{LETTERS[i]}</b>
+            <span className="wrap-anywhere">{o}</span>
+          </button>
+        ))}
+      </div>
+      <p className="muted mt-3 hidden text-center text-xs md:block">{q.keys}</p>
+      {retry}
+    </section>
+  );
+}
+
+function Ready({ start, busy, error, lang, setLang }) {
+  const q = quizText[lang];
+  const [info, setInfo] = useState(null);
+  useEffect(() => {
+    Promise.all([api.get('/config'), api.get('/payments')]).then(
+      ([config, p]) => setInfo({ ...config, available: p.availableTests }), () => setInfo(false),
+    );
+  }, []);
+  if (info === null) return <Spinner />;
+  if (info && !info.available) return <Navigate to="/peman" replace />;
+  return (
+    <section className="card text-center" lang={lang}>
+      <h1>{q.title}</h1>
+      {info && <p>{q.intro(info.questions, info.secondsPerQuestion)}</p>}
+      <fieldset className="my-4">
+        <legend className="mx-auto mb-2 font-semibold">{q.chooseLang}</legend>
+        <div className="flex justify-center gap-3">
+          {Object.entries(LANGS).map(([key, label]) => (
+            <label key={key} lang={key} className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-slate-200 px-5 py-3 font-medium has-checked:border-navy has-checked:bg-navy/10">
+              <input type="radio" name="lang" value={key} checked={lang === key} onChange={() => setLang(key)} />{label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Alert error={error} />
+      <button className="btn-gold" disabled={busy} onClick={start}><FontAwesomeIcon icon={faStopwatch} />{q.start}</button>
+    </section>
+  );
+}

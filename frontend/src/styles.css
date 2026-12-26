@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #17365d;
+  --color-navy-dark: #0f2440;
+  --color-gold: #e0a100;
+  --color-gold-soft: #fff5d6;
+  --color-festive: #a4161a;
+}
+
+@utility btn {
+  @apply my-1.5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-base font-bold transition active:scale-[.98] disabled:opacity-50 disabled:active:scale-100;
+}
+
+@utility card {
+  @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6;
+}
+
+@utility alert {
+  @apply my-3 rounded-xl border px-4 py-3 text-sm font-medium;
+}
+
+@layer base {
+  body { @apply bg-slate-50 text-slate-900 antialiased; }
+  h1 { @apply mb-3 text-2xl font-extrabold tracking-tight text-balance text-navy; }
+  h2 { @apply mt-8 mb-3 text-lg font-bold text-navy; }
+  p { @apply my-2; }
+  main a:not([class]), footer a { @apply text-navy underline underline-offset-2; }
+  :focus-visible { @apply outline-3 outline-offset-2 outline-gold; }
+  input:not([type=checkbox]), select {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base shadow-xs transition
+      focus:border-navy focus:ring-2 focus:ring-navy/20 focus:outline-none read-only:bg-slate-100;
+  }
+  button:not(:disabled), select, input[type=checkbox], input[type=file] { @apply cursor-pointer; }
+}
+
+@layer components {
+  .btn-primary { @apply btn bg-navy text-white shadow-sm hover:bg-navy-dark; }
+  .btn-gold { @apply btn bg-gold text-navy-dark shadow-sm hover:brightness-105; }
+  .btn-secondary { @apply btn border-2 border-navy/20 bg-white text-navy hover:border-navy; }
+  .btn-danger { @apply btn bg-red-700 text-white hover:bg-red-800; }
+  .btn-link { @apply my-2 inline-block text-sm font-medium text-navy underline underline-offset-4; }
+  .btn-small { @apply m-0.5 inline-flex min-h-10 md:min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-navy hover:border-navy disabled:opacity-40; }
+  .auth-card { @apply card mx-auto max-w-md [&>h1]:text-center; }
+  .field { @apply mb-4 grid gap-1.5 text-sm font-semibold text-slate-700; }
+  .field small { @apply font-normal text-slate-500; }
+  .muted { @apply text-slate-500; }
+  .alert-info { @apply alert border-navy/15 bg-navy/5 text-navy; }
+  .alert-error { @apply alert border-red-200 bg-red-50 text-red-800; }
+  .alert-success { @apply alert border-emerald-200 bg-emerald-50 text-emerald-800; }
+  .table-wrap { @apply my-3 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm; }
+  .table-wrap table { @apply w-full text-left text-sm; }
+  .table-wrap th { @apply bg-slate-100 px-3 py-3 text-xs font-bold tracking-wide whitespace-nowrap text-slate-600 uppercase; }
+  .table-wrap td { @apply border-t border-slate-100 px-3 py-3 align-middle; }
+  .table-wrap tr.highlight td { @apply bg-gold-soft; }
+  .table-wrap select { @apply w-auto py-1.5 text-sm; }
+}
+
+/* Tèm Nwèl: menm non koulè yo, lòt valè (navy vin vèt sapen). */
+:root[data-season='noel'] {
+  --color-navy: #14532d;
+  --color-navy-dark: #0b3a1f;
+  --color-gold: #f2b705;
+  --color-gold-soft: #fdf0d0;
+}
+:root[data-season='noel'] .hero { @apply bg-linear-to-br from-festive to-[#5c0a0d]; }
+
+.snowflake {
+  position: absolute;
+  top: -2rem;
+  color: #7fb2d9;
+  opacity: 0.65;
+  animation: snow linear infinite;
+}
+@keyframes snow {
+  to { transform: translate3d(3rem, 108vh, 0) rotate(360deg); }
+}
+
+/* Tablo yo vin kat anba 768 px, pou pa gen glisman de kote. */
+@media (width < 48rem) {
+  .table-wrap.stack { @apply border-0 bg-transparent shadow-none; }
+  .table-wrap.stack thead { @apply sr-only; }
+  .table-wrap.stack :is(table, tbody, tr, td) { display: block; }
+  .table-wrap.stack tr { @apply mb-3 rounded-2xl border border-slate-200 bg-white py-1 shadow-sm; }
+  .table-wrap.stack tr.highlight { @apply bg-gold-soft; }
+  .table-wrap.stack td { @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-0 px-4 py-1.5 text-right wrap-anywhere; }
+  .table-wrap.stack td::before { content: attr(data-label); @apply text-left text-xs font-bold tracking-wide text-slate-500 uppercase; }
+  .table-wrap.stack td:empty { display: none; }
+  .table-wrap.stack td[data-label=''] { @apply justify-end; }
+}
+
+/* Telefòn kouche: pandan tès la sèlman kesyon, kwonomèt ak 4 repons yo rete */
+@media (orientation: landscape) and (height < 32rem) {
+  body:has(.quiz) :is(header, footer, .garland, .bottom-bar) { display: none; }
+  body:has(.quiz) main { @apply py-2; }
+  body:has(.quiz) #root > div { @apply pb-0; }
+  .quiz [role='timer'] { @apply size-11; }
+  .quiz [role='timer'] > span { @apply text-base; }
+  .quiz h1 { @apply my-2 p-2! text-base; }
+  .quiz .option { @apply min-h-12 py-2; }
+}

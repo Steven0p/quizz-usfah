@@ -1,0 +1,37 @@
+import { createApp } from './app.js';
+import { config } from './config.js';
+import { pool, query } from './db.js';
+import { closeFinishedMonths } from './services/leaderboard.js';
+import { verifyPayment } from './services/payments.js';
+
+/** Travay chak minit. Re-verifye peman yo si jwè a pa t retounen sou sit la. */
+async function jobs() {
+  const now = new Date();
+  await closeFinishedMonths(now);
+  const pending = await query(
+    `SELECT order_id FROM payments WHERE status='pending' AND created_at > ? ORDER BY id DESC LIMIT 50`,
+    [new Date(now - 24 * 3600_000)],
+  );
+  for (const p of pending) {
+    await verifyPayment(p.order_id).catch((e) => console.error('verify', p.order_id, e.message));
+  }
+  await query('DELETE FROM sessions WHERE expires_at < ?', [now]);
+}
+
+let running = false;
+const tick = async () => {
+  if (running) return;
+  running = true;
+  try { await jobs(); } catch (e) { console.error('jobs', e); } finally { running = false; }
+};
+
+const server = createApp().listen(config.port, () => console.log(`API sou http://localhost:${config.port}`));
+const timer = setInterval(tick, 60_000);
+tick();
+
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.on(sig, () => {
+    clearInterval(timer);
+    server.close(() => pool.end());
+  });
+}

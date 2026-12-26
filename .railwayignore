@@ -1,0 +1,11 @@
+# Se sèlman Dockerfile, backend/ ak frontend/ ki monte; sekrè ak repons kesyon yo rete lokal
+/*
+!/Dockerfile
+!/.dockerignore
+!/backend
+!/frontend
+node_modules
+.env
+.env.*
+/frontend/dist
+/backend/test

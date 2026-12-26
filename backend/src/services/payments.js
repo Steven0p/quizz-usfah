@@ -1,0 +1,99 @@
+import { randomUUID } from 'node:crypto';
+import { config } from '../config.js';
+import { query, tx } from '../db.js';
+import { audit } from '../lib/audit.js';
+import { fail } from '../lib/errors.js';
+import { moncash } from './providers/moncash.js';
+import { testsAvailable } from './quiz.js';
+import { mock } from './providers/mock.js';
+import { plopplop } from './providers/plopplop.js';
+
+const providers = { moncash, mock, plopplop };
+export const provider = () => providers[config.paymentProvider] ?? fail(500, 'CONFIG', 'Founisè peman enkoni');
+
+const unavailable = (err) => {
+  console.error(err.message);
+  fail(502, 'PROVIDER_UNAVAILABLE', 'Founisè peman an pa reponn. Eseye ankò');
+};
+
+export async function createPayment(user, { method, phone } = {}) {
+  if (config.paymentProvider === 'none') fail(503, 'PAYMENTS_CLOSED', 'Peman yo poko louvri. Tounen byento');
+  let chosen;
+  if (config.paymentProvider === 'plopplop') {
+    chosen = method ?? config.plopplop.methods[0];
+    if (!config.plopplop.methods.includes(chosen)) fail(400, 'BAD_METHOD', 'Mwayen peman sa a pa disponib');
+  }
+  const ussd = chosen?.endsWith('_ussd');
+  const digits = String(phone || user.phone || '').replace(/\D/g, '').slice(-8);
+  if (ussd && digits.length !== 8) fail(400, 'BAD_PHONE', 'Antre nimewo telefòn kont peman an');
+  const payer = ussd ? `509${digits}` : null;
+
+  // Pa pran lajan pou yon tès nou pa ka bay ak kesyon nèf
+  const [{ unused }] = await query(
+    `SELECT COUNT(*) AS unused FROM payments p LEFT JOIN attempts a ON a.payment_id = p.id
+     WHERE p.user_id=? AND p.status='confirmed' AND a.id IS NULL`, [user.id],
+  );
+  if ((await testsAvailable(user.id)) <= unused) {
+    fail(409, 'NO_NEW_QUESTIONS', 'Pa gen ase kesyon nèf pou yon lòt tès kounye a. Tounen pita');
+  }
+
+  const orderId = `KWZ-${randomUUID()}`;
+  await query(
+    'INSERT INTO payments (user_id, provider, order_id, payer, amount_htg, created_at) VALUES (?,?,?,?,?,?)',
+    [user.id, config.paymentProvider, orderId, payer, config.priceHtg, new Date()],
+  );
+  const { redirectUrl } = await provider()
+    .create({ orderId, amount: config.priceHtg, method: chosen, phone: payer })
+    .catch(unavailable);
+  return { orderId, redirectUrl, amount: config.priceHtg };
+}
+
+/**
+ * Mande founisè a si peman an fèt. Idempotan: ou ka rele l plizyè fwa,
+ * yon peman pa janm bay plis pase yon tès (attempts.payment_id UNIQUE).
+ */
+export async function verifyPayment(orderId) {
+  const [payment] = await query('SELECT * FROM payments WHERE order_id = ?', [orderId]);
+  if (!payment) fail(404, 'NOT_FOUND', 'Peman an pa egziste');
+  if (payment.status !== 'pending') return payment.status;
+
+  const result = await providers[payment.provider].lookup(orderId).catch(unavailable);
+  if (!result?.paid) return 'pending';
+  // Refize si li peye mwens (oswa montan an pa lizib)
+  if (!(Number(result.amount) >= payment.amount_htg)) {
+    await audit(null, 'payment.amount_mismatch', 'payment', payment.id, { received: result.amount });
+    return 'pending';
+  }
+
+  const payer = result.payer ?? payment.payer;
+  try {
+    await tx(async (conn) => {
+      const r = await query(
+        `UPDATE payments SET status='confirmed', provider_txn_id=?, payer=?, confirmed_at=?
+         WHERE id=? AND status='pending'`,
+        [result.transactionId, payer ?? null, new Date(), payment.id],
+        conn,
+      );
+      if (!r.affectedRows) return;
+      await audit(null, 'payment.confirmed', 'payment', payment.id, { txn: result.transactionId }, conn);
+      // Menm nimewo peyè sou plizyè kont = sispèk, yon moun dwe verifye
+      if (payer) {
+        const others = await query(
+          'SELECT DISTINCT user_id FROM payments WHERE payer=? AND user_id<>?',
+          [payer, payment.user_id], conn,
+        );
+        if (others.length) {
+          await query(
+            `UPDATE users SET flagged_reason='Menm nimewo peyè sou plizyè kont' WHERE id IN (?)`,
+            [[payment.user_id, ...others.map((o) => o.user_id)]], conn,
+          );
+        }
+      }
+    });
+  } catch (err) {
+    if (err.code !== 'ER_DUP_ENTRY') throw err;
+    await audit(null, 'payment.duplicate_txn', 'payment', payment.id, { txn: result.transactionId });
+    return 'pending';
+  }
+  return 'confirmed';
+}
