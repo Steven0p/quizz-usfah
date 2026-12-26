@@ -112,33 +112,45 @@ export default function Quiz() {
   }
 
   const low = left <= 5;
+  const timePct = Math.min(100, (left / seconds) * 100);
+  const qPct = ((view.position - 1) / view.total) * 100;
   return (
     <section className="quiz" lang={lang}>
-      <div className="flex items-center justify-between gap-4">
-        <span className="text-sm font-semibold text-slate-500">{q.question(view.position, view.total)}</span>
-        <span className={`relative grid size-16 place-items-center ${low ? 'text-red-700' : 'text-navy'}`} role="timer">
-          <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90" aria-hidden="true">
-            <circle cx="18" cy="18" r="16" fill="none" className="stroke-slate-200" strokeWidth="3" />
-            <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" pathLength="100"
-              strokeDasharray={`${Math.min(100, (left / seconds) * 100)} 100`} className="transition-[stroke-dasharray] duration-1000 ease-linear motion-reduce:transition-none" />
-          </svg>
-          <span className="text-xl font-extrabold tabular-nums">{left}</span>
-          <span className="sr-only">{q.seconds}</span>
-        </span>
-      </div>
-      <progress className="sr-only" max={view.total} value={view.position - 1} />
-      <div className="my-3 h-2 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
-        <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${((view.position - 1) / view.total) * 100}%` }} />
-      </div>
-      <h1 className="card my-4 text-center text-xl wrap-anywhere">{view.question}</h1>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {view.options.map((o, i) => (
-          <button key={`${view.position}-${i}`} disabled={busy} onClick={() => answer(i)}
-            className="option group flex min-h-16 items-center gap-4 rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-left font-medium shadow-xs transition hover:border-navy active:scale-[.98] disabled:opacity-60">
-            <b className="grid size-9 shrink-0 place-items-center rounded-lg bg-navy/10 text-navy group-active:bg-navy group-active:text-white">{LETTERS[i]}</b>
-            <span className="wrap-anywhere">{o}</span>
-          </button>
-        ))}
+      <div className="quiz-shell relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="quiz-accent h-1.5 bg-linear-to-r from-navy via-gold to-navy" aria-hidden="true" />
+        <div className="quiz-body p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold tracking-wider text-slate-400 uppercase">{q.question(view.position, view.total)}</p>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
+                <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${qPct}%` }} />
+              </div>
+            </div>
+            <span className={`relative grid size-18 shrink-0 place-items-center rounded-full ${low ? 'text-red-700' : 'text-navy'}`} role="timer">
+              {low && <span className="absolute inset-0 animate-ping rounded-full bg-red-600/20" aria-hidden="true" />}
+              <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90" aria-hidden="true">
+                <circle cx="18" cy="18" r="16" fill="none" className="stroke-slate-200" strokeWidth="3" />
+                <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" pathLength="100"
+                  strokeDasharray={`${timePct} 100`} className="transition-[stroke-dasharray] duration-1000 ease-linear motion-reduce:transition-none" />
+              </svg>
+              <span className="text-2xl font-extrabold tabular-nums">{left}</span>
+              <span className="sr-only">{q.seconds}</span>
+            </span>
+          </div>
+          <progress className="sr-only" max={view.total} value={view.position - 1} />
+          <h1 className="my-5 rounded-2xl bg-navy/5 px-5 py-6 text-center text-xl leading-snug font-extrabold text-navy wrap-anywhere sm:text-2xl">
+            {view.question}
+          </h1>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {view.options.map((o, i) => (
+              <button key={`${view.position}-${i}`} disabled={busy} onClick={() => answer(i)}
+                className="option group flex min-h-16 items-center gap-4 rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-left font-medium shadow-xs transition hover:-translate-y-0.5 hover:border-navy hover:shadow-md active:scale-[.98] disabled:translate-y-0 disabled:opacity-60">
+                <b className="grid size-10 shrink-0 place-items-center rounded-xl bg-navy/10 text-navy transition-colors group-hover:bg-navy group-hover:text-white group-active:bg-navy-dark">{LETTERS[i]}</b>
+                <span className="wrap-anywhere">{o}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
       <p className="muted mt-3 hidden text-center text-xs md:block">{q.keys}</p>
       {retry}

@@ -98,4 +98,6 @@
   .quiz [role='timer'] > span { @apply text-base; }
   .quiz h1 { @apply my-2 p-2! text-base; }
   .quiz .option { @apply min-h-12 py-2; }
+  .quiz-accent { display: none; }
+  .quiz-body { @apply p-2!; }
 }
