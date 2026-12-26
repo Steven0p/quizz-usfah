@@ -1,6 +1,7 @@
 import { query, tx } from '../db.js';
 import { newCode, sha256 } from '../lib/crypto.js';
 import { fail } from '../lib/errors.js';
+import { renderEmail } from '../lib/emailTemplate.js';
 import { mailer } from './mailer.js';
 
 export async function sendCode(user, purpose) {
@@ -13,7 +14,13 @@ export async function sendCode(user, purpose) {
     [user.id, purpose, sha256(value), new Date(now.getTime() + 10 * 60_000), now],
   );
   try {
-    await mailer.send(user.email, 'Kòd USFAH-Kwiz ou', `USFAH-Kwiz: kòd ou se ${value}. Li bon pou 10 minit.`);
+    const html = renderEmail({
+      heading: 'Kòd verifikasyon ou',
+      lines: ['Itilize kòd sa a pou konfime kont ou sou USFAH-Kwiz. Li bon pou 10 minit sèlman.'],
+      code: value,
+      footerNote: 'Si se pa ou ki mande kòd sa a, ou ka inyore imèl sa a.',
+    });
+    await mailer.send(user.email, 'Kòd USFAH-Kwiz ou', `USFAH-Kwiz: kòd ou se ${value}. Li bon pou 10 minit.`, html);
   } catch (err) {
     console.error(err.message);
     await query('DELETE FROM otp_codes WHERE user_id=? AND purpose=?', [user.id, purpose]);

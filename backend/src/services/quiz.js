@@ -3,6 +3,7 @@ import { pool, query, tx } from '../db.js';
 import { shuffle } from '../lib/crypto.js';
 import { fail } from '../lib/errors.js';
 import { haitiDay, monthKey } from '../lib/time.js';
+import { renderEmail } from '../lib/emailTemplate.js';
 import { activeSubjects } from '../subjects.js';
 import { mailer } from './mailer.js';
 
@@ -14,6 +15,15 @@ async function emailScore(userId, score) {
   try {
     const [user] = await query('SELECT name, email FROM users WHERE id=?', [userId]);
     if (!user?.email) return;
+    const html = renderEmail({
+      heading: 'Rezilta tès ou',
+      lines: [
+        `Bonjou ${user.name},`,
+        `Ou fèk fini yon tès sou USFAH-Kwiz. Pi bon tès ou nan mwa a konte pou klasman an ak pou genyen pri a. Kontinye eseye pou amelyore nòt ou!`,
+      ],
+      stat: { value: `${score}/${maxScore}`, label: 'PWEN' },
+      cta: { text: 'Wè klasman an', url: `${config.siteUrl}/klasman` },
+    });
     await mailer.send(
       user.email,
       'Rezilta tès USFAH-Kwiz ou',
@@ -21,6 +31,7 @@ async function emailScore(userId, score) {
       + `Ou fèk fini yon tès sou USFAH-Kwiz. Nòt ou: ${score}/${maxScore} pwen.\n\n`
       + `Pi bon tès ou nan mwa a konte pou klasman an ak pou genyen pri a. Kontinye eseye pou amelyore nòt ou!\n\n`
       + `USFAH-Kwiz`,
+      html,
     );
   } catch (err) {
     console.error('emailScore echwe:', err.message);

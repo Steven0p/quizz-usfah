@@ -3,6 +3,7 @@ import { config } from '../config.js';
 import { query, tx } from '../db.js';
 import { audit } from '../lib/audit.js';
 import { fail } from '../lib/errors.js';
+import { renderEmail } from '../lib/emailTemplate.js';
 import { mailer } from './mailer.js';
 import { moncash } from './providers/moncash.js';
 import { testsAvailable } from './quiz.js';
@@ -22,12 +23,21 @@ async function emailPaymentConfirmed(userId, amount) {
   try {
     const [user] = await query('SELECT name, email FROM users WHERE id=?', [userId]);
     if (!user?.email) return;
+    const html = renderEmail({
+      heading: 'Peman ou konfime ✓',
+      lines: [
+        `Bonjou ${user.name},`,
+        `Nou konfime peman ${amount} goud ou a sou USFAH-Kwiz. Ou gen yon tès ki disponib pou ou pase kounye a.`,
+      ],
+      cta: { text: 'Kòmanse tès la', url: `${config.siteUrl}/tes` },
+    });
     await mailer.send(
       user.email,
       'Peman ou konfime',
       `Bonjou ${user.name},\n\n`
       + `Nou konfime peman ${amount} goud ou a sou USFAH-Kwiz. Ou gen yon tès ki disponib pou ou pase kounye a.\n\n`
       + `USFAH-Kwiz`,
+      html,
     );
   } catch (err) {
     console.error('emailPaymentConfirmed echwe:', err.message);

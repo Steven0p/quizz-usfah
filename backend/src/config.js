@@ -31,6 +31,7 @@ export const config = {
   dailyAttemptLimit: int('DAILY_ATTEMPT_LIMIT', 0),
   resendApiKey: env.RESEND_API_KEY || '',
   emailFrom: env.EMAIL_FROM || 'USFAH-Kwiz <onboarding@resend.dev>',
+  siteUrl: (env.SITE_URL || 'https://www.quizzusfah.online').replace(/\/$/, ''),
   groqApiKey: env.GROQ_API_KEY || '',
   groqModel: env.GROQ_MODEL || 'openai/gpt-oss-120b',
   paymentProvider: env.PAYMENT_PROVIDER || 'mock',
