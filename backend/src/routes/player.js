@@ -4,6 +4,7 @@ import { config } from '../config.js';
 import { query, tx } from '../db.js';
 import { verifyPassword } from '../lib/crypto.js';
 import { fail, parse } from '../lib/errors.js';
+import { limiter } from '../lib/limit.js';
 import { monthKey } from '../lib/time.js';
 import { SUBJECTS } from '../subjects.js';
 import { authenticate, playerOnly } from '../middleware/auth.js';
@@ -42,7 +43,10 @@ me.delete('/me', async (req, res) => {
   res.status(204).end();
 });
 
-me.post('/payments', playerOnly, async (req, res) => {
+// Pa plis pase 6 demann peman pa jwè chak 15 minit
+const paymentLimit = limiter({ limit: 6, keyGenerator: (req) => String(req.user.id) });
+
+me.post('/payments', playerOnly, paymentLimit, async (req, res) => {
   const body = parse(z.object({ method: z.string().max(20).optional(), phone: z.string().max(20).optional() }), req.body);
   res.status(201).json(await createPayment(req.user, body));
 });

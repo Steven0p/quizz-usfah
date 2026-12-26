@@ -9,10 +9,13 @@ async function jobs() {
   const now = new Date();
   await closeFinishedMonths(now);
   const pending = await query(
-    `SELECT order_id FROM payments WHERE status='pending' AND created_at > ? ORDER BY id DESC LIMIT 50`,
+    // Sa ki poko janm verifye (oswa ki verifye depi pi lontan) pase an premye: yon pil peman vid pa ka bloke lòt yo
+    `SELECT order_id FROM payments WHERE status='pending' AND created_at > ?
+     ORDER BY checked_at IS NOT NULL, checked_at, id LIMIT 50`,
     [new Date(now - 24 * 3600_000)],
   );
   for (const p of pending) {
+    await query('UPDATE payments SET checked_at=? WHERE order_id=?', [new Date(), p.order_id]);
     await verifyPayment(p.order_id).catch((e) => console.error('verify', p.order_id, e.message));
   }
   await query('DELETE FROM sessions WHERE expires_at < ?', [now]);

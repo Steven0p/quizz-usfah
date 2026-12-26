@@ -161,3 +161,6 @@ ALTER TABLE questions ADD COLUMN IF NOT EXISTS option_b_fr VARCHAR(200) NULL;
 ALTER TABLE questions ADD COLUMN IF NOT EXISTS option_c_fr VARCHAR(200) NULL;
 ALTER TABLE questions ADD COLUMN IF NOT EXISTS option_d_fr VARCHAR(200) NULL;
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS lang CHAR(2) NOT NULL DEFAULT 'ht';
+
+-- Lè travay otomatik la te verifye peman an pou dènye fwa (pou tout peman pase chak yon)
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS checked_at DATETIME(3) NULL;

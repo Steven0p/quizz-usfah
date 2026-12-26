@@ -1,31 +1,33 @@
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { query, tx } from '../db.js';
 import { hashPassword, newToken, sha256, verifyPassword } from '../lib/crypto.js';
 import { fail, parse } from '../lib/errors.js';
+import { emailKey, identifierKey, ipKey, limiter, phoneKey } from '../lib/limit.js';
 import { authenticate } from '../middleware/auth.js';
 import { sendCode, useCode } from '../services/codes.js';
 
 export const auth = Router();
 
-const limiter = (options) => config.env === 'test'
-  ? (_req, _res, next) => next()
-  : rateLimit({ windowMs: 15 * 60_000, standardHeaders: true, legacyHeaders: false, ...options });
+// Limit pa IP la laj paske anpil telefòn pataje menm IP
+auth.use(limiter({ limit: 300, keyGenerator: ipKey }));
 
-// Limit pa IP la laj paske anpil telefòn pataje menm IP; koneksyon limite pa nimewo tou
-auth.use(limiter({ limit: 300 }));
-const loginLimit = limiter({
-  limit: 10,
-  skipSuccessfulRequests: true,
-  keyGenerator: (req) => String(req.body?.identifier ?? '').toLowerCase().replace(/[\s()-]/g, ''),
-});
+// Move modpas: 10 pa (IP + kont), pou yon moun pa ka bloke kont yon lòt poukont li;
+// 50 pa kont an tou, pou kont lan pwoteje kont anpil IP
+const failed = { skipSuccessfulRequests: true };
+const loginLimit = [
+  limiter({ ...failed, limit: 10, keyGenerator: (req) => `${ipKey(req)}|${identifierKey(req.body?.identifier)}` }),
+  limiter({ ...failed, limit: 50, keyGenerator: (req) => identifierKey(req.body?.identifier) }),
+];
 
-// Pou pa bonbade yon bwat imèl ak kòd
-const mailLimit = limiter({
-  limit: 5,
-  keyGenerator: (req) => String(req.body?.email || req.body?.phone || '').toLowerCase().replace(/[\s()-]/g, ''),
+// Pou pa bonbade yon bwat imèl. Kle a se SÈLMAN chan wout la sèvi ak li
+const mailByPhone = limiter({ limit: 5, keyGenerator: (req) => phoneKey(req.body?.phone) });
+const mailByEmail = limiter({ limit: 5, keyGenerator: (req) => emailKey(req.body?.email) });
+
+// Devine kòd: chak nouvo kòd bay 5 esè, donk nou limite echèk yo pou tout jounen an
+const codeLimit = limiter({
+  ...failed, windowMs: 24 * 3600_000, limit: 20, keyGenerator: (req) => phoneKey(req.body?.phone),
 });
 
 // Nimewo Ayiti: 8 chif, ak oswa san +509
@@ -50,7 +52,7 @@ export const publicUser = (u) => ({
 
 const byPhone = async (p) => (await query('SELECT * FROM users WHERE phone=? AND deleted_at IS NULL', [p]))[0];
 
-auth.post('/register', mailLimit, async (req, res) => {
+auth.post('/register', mailByPhone, mailByEmail, async (req, res) => {
   const body = parse(z.object({
     name: z.string().trim().min(2).max(80),
     phone, email, password,
@@ -88,7 +90,7 @@ auth.post('/register', mailLimit, async (req, res) => {
   res.status(201).json({ message: 'Nou voye yon kòd pa imèl' });
 });
 
-auth.post('/verify-phone', async (req, res) => {
+auth.post('/verify-phone', codeLimit, async (req, res) => {
   const body = parse(z.object({ phone, code }), req.body);
   const user = await byPhone(body.phone);
   if (!user || user.phone_verified_at) fail(400, 'BAD_CODE', 'Kòd la pa bon oswa li ekspire');
@@ -97,7 +99,7 @@ auth.post('/verify-phone', async (req, res) => {
   res.json(await openSession(user));
 });
 
-auth.post('/resend-code', mailLimit, async (req, res) => {
+auth.post('/resend-code', mailByPhone, async (req, res) => {
   const body = parse(z.object({ phone }), req.body);
   const user = await byPhone(body.phone);
   if (user && !user.phone_verified_at) await sendCode(user, 'verify');
@@ -131,14 +133,14 @@ auth.post('/logout', authenticate, async (req, res) => {
   res.status(204).end();
 });
 
-auth.post('/forgot-password', mailLimit, async (req, res) => {
+auth.post('/forgot-password', mailByPhone, async (req, res) => {
   const body = parse(z.object({ phone }), req.body);
   const user = await byPhone(body.phone);
   if (user) await sendCode(user, 'reset').catch(() => {});
   res.json({ message: 'Si kont lan egziste, yon kòd voye' });
 });
 
-auth.post('/reset-password', async (req, res) => {
+auth.post('/reset-password', codeLimit, async (req, res) => {
   const body = parse(z.object({ phone, code, password }), req.body);
   const user = await byPhone(body.phone);
   if (!user) fail(400, 'BAD_CODE', 'Kòd la pa bon oswa li ekspire');
