@@ -120,6 +120,7 @@ Yon moun dwe kreye kont anvan li wè akèy, klasman oswa gayan (desizyon mèt pw
 | GET | `/admin/subjects` (lis matyè yo, aktif oswa pa) | editè, admin |
 | POST / PATCH / DELETE | `/admin/subjects`, `/admin/subjects/:name` (kreye, chanje non, aktive/dezaktive, efase) | admin |
 | GET | `/admin/users`, `/admin/payments`, `/admin/attempts`, `/admin/winners`, `/admin/audit` | admin |
+| GET | `/admin/payments/summary` (total kòb konfime mwa a ak tout tan) | admin |
 | PATCH | `/admin/users/:id` (wòl, bloke, sispèk) | admin |
 | POST | `/admin/payments/:id/refund` (anrejistre yon ranbousman ki fèt alamen) | admin |
 | POST | `/admin/attempts/:id/void` | admin |

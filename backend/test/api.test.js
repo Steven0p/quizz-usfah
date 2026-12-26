@@ -239,6 +239,16 @@ describe('USFAH-Kwiz', () => {
 
     const csv = await api('/admin/reports/payments.csv', { token });
     assert.match(csv.body, /order_id/);
+
+    // Rezime kòb antre a monte menm kantite ak yon nouvo peman konfime
+    const before = (await api('/admin/payments/summary', { token })).body;
+    const gigi = await register('Gigi Rezime', '37000034');
+    await pay(gigi.token);
+    const after = (await api('/admin/payments/summary', { token })).body;
+    assert.equal(after.allTimeTotal, before.allTimeTotal + config.priceHtg);
+    assert.equal(after.allTimeCount, before.allTimeCount + 1);
+    assert.equal(after.monthTotal, before.monthTotal + config.priceHtg);
+    assert.equal(after.monthCount, before.monthCount + 1);
   });
 
   it('matyè: admin ka kreye/chanje non/dezaktive/efase yon matyè', async () => {

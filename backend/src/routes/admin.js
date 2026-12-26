@@ -5,6 +5,7 @@ import { query, tx } from '../db.js';
 import { audit } from '../lib/audit.js';
 import { toCsv } from '../lib/csv.js';
 import { fail, parse } from '../lib/errors.js';
+import { monthKey } from '../lib/time.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { leaderboard } from '../services/leaderboard.js';
 import { generateQuestions } from '../services/groq.js';
@@ -257,6 +258,18 @@ const PAYMENTS_SQL = `SELECT p.id, p.order_id, p.provider, p.provider_txn_id, p.
 
 admin.get('/payments', admins, async (req, res) => {
   res.json({ payments: await query(`${PAYMENTS_SQL} LIMIT 100 OFFSET ?`, [page(req)]) });
+});
+
+// Rezime kòb ki antre: total mwa a ak total tout tan, sèlman peman konfime yo
+admin.get('/payments/summary', admins, async (_req, res) => {
+  const rows = await query(`SELECT amount_htg, confirmed_at FROM payments WHERE status='confirmed'`);
+  const month = monthKey(new Date());
+  const monthRows = rows.filter((r) => monthKey(r.confirmed_at) === month);
+  const sum = (rs) => rs.reduce((s, r) => s + r.amount_htg, 0);
+  res.json({
+    month, monthTotal: sum(monthRows), monthCount: monthRows.length,
+    allTimeTotal: sum(rows), allTimeCount: rows.length,
+  });
 });
 
 // Ranbousman an fèt alamen kay founisè a; isit la nou anrejistre l

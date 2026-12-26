@@ -56,8 +56,23 @@ export function Users() {
 
 export function Payments() {
   const list = useList('/admin/payments', 'payments');
+  const summary = useLoad(() => api.get('/admin/payments/summary'));
   return (
     <>
+      <Loaded state={summary}>{(s) => (
+        <div className="mb-4 grid gap-3 sm:grid-cols-2">
+          <div className="card p-4!">
+            <p className="m-0 text-sm text-slate-500">{t.admin.revenueMonth}</p>
+            <p className="m-0 text-2xl font-extrabold text-navy">{s.monthTotal} goud</p>
+            <p className="m-0 text-xs text-slate-500">{t.admin.payCount(s.monthCount)}</p>
+          </div>
+          <div className="card p-4!">
+            <p className="m-0 text-sm text-slate-500">{t.admin.revenueAllTime}</p>
+            <p className="m-0 text-2xl font-extrabold text-navy">{s.allTimeTotal} goud</p>
+            <p className="m-0 text-xs text-slate-500">{t.admin.payCount(s.allTimeCount)}</p>
+          </div>
+        </div>
+      )}</Loaded>
       <p><Btn onClick={() => list.act(() => download('/admin/reports/payments.csv', 'peman.csv'))}><FontAwesomeIcon icon={faFileCsv} />{t.admin.export}</Btn></p>
       <Alert error={list.error} />
       <Loaded state={list.state}>{(payments) => (

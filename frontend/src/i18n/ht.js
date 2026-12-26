@@ -61,5 +61,6 @@ export default {
     payoutSure: (amount, name, phone, method) => `Voye ${amount} goud bay ${name} (${phone}) pa ${method}? Ou pa ka anile sa.`,
     payoutCode: 'Antre kòd nou sot voye sou imèl ou', payoutResult: { success: 'Peman an pase.', failed: 'Peman an echwe.', pending: 'Peman an an kou. Verifye l pita; pa peye l yon lòt fason.' },
     reason: 'Rezon an?', proof: 'Referans prèv peman an?', sure: 'Ou sèten?', export: 'Telechaje CSV', actor: 'Moun', action: 'Aksyon', target: 'Sou',
+    revenueMonth: 'Kòb mwa sa a', revenueAllTime: 'Kòb tout tan', payCount: (n) => `${n} peman konfime`,
   },
 };
