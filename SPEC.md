@@ -11,7 +11,7 @@ Sous: `USFAH-Kwiz_Kaye_de_chaj.pdf` v1.0. Kòd F1–F13 yo se menm ak kaye de ch
 | Pri yon tès | 100 goud (egzanp sèlman) | `TEST_PRICE_HTG` |
 | Pi bon tès oswa total | Pi bon tès | règ fiks |
 | Kesyon ak tan | 20 kesyon, 20 s | `SECONDS_PER_QUESTION`, `MIX_*` |
-| Repatisyon fasil/mwayen/difisil (pa presize) | 7 / 7 / 6 (maks 295 pwen) | `MIX_EASY`, `MIX_MEDIUM`, `MIX_HARD` |
+| Repatisyon fasil/mwayen/difisil | 0 / 0 / 20, tout kesyon difisil (maks 400 pwen) | `MIX_EASY`, `MIX_MEDIUM`, `MIX_HARD` |
 | Limit tès pa jou | pa gen limit | `DAILY_ATTEMPT_LIMIT` (0 = san limit) |
 | Matyè kesyon yo | Biyoloji, Enfòmatik, Matematik, Jeyoloji, Istwa Ayiti, Syans sosyal, Fizik, Chimi, elatriye; admin ka ajoute/chanje non/dezaktive/efase yo (F10) nan tab "Matyè" | tab `subjects`, `backend/src/subjects.js` |
 | Mwayen peman | MonCash (+ founisè `mock` pou devlopman) | `PAYMENT_PROVIDER` |

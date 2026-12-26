@@ -83,7 +83,7 @@ before(async () => {
   SUBJECTS = await activeSubjects();
   const now = new Date();
   for (const difficulty of ['easy', 'medium', 'hard']) {
-    for (let i = 0; i < 64; i++) {
+    for (let i = 0; i < 150; i++) {
       await query(
         `INSERT INTO questions (body,option_a,option_b,option_c,option_d,correct_index,difficulty,category,created_at,updated_at,
            body_fr,option_a_fr,option_b_fr,option_c_fr,option_d_fr) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -216,7 +216,7 @@ describe('USFAH-Kwiz', () => {
     assert.equal(mailer.last, null);
   });
 
-  it('menm konfimasyon de fwa bay yon sèl tès; repons yo pa parèt; nòt maksimòm 295', async () => {
+  it('menm konfimasyon de fwa bay yon sèl tès; repons yo pa parèt; nòt maksimòm 400', async () => {
     const orderId = await pay(ana.token);
     await api(`/payments/${orderId}/verify`, { token: ana.token, method: 'POST' });
     const first = await api('/attempts', { token: ana.token, method: 'POST' });
@@ -228,15 +228,15 @@ describe('USFAH-Kwiz', () => {
       `SELECT q.category, q.difficulty FROM attempt_questions aq JOIN questions q ON q.id=aq.question_id
        WHERE aq.attempt_id=?`, [first.body.attemptId]);
     const count = (key) => mix.reduce((m, r) => ({ ...m, [r[key]]: (m[r[key]] ?? 0) + 1 }), {});
-    assert.deepEqual(count('difficulty'), { easy: 7, medium: 7, hard: 6 });
+    assert.deepEqual(count('difficulty'), { hard: 20 });
     assert.equal(Object.keys(count('category')).length, SUBJECTS.length, 'tout matyè yo');
     assert.ok(Object.values(count('category')).every((n) => n === 2 || n === 3), 'ekilibre');
     const done = await play(ana.user.id, new Date());
-    assert.equal(done.score, 295);
+    assert.equal(done.score, 400);
     assert.equal((await api('/attempts', { token: ana.token, method: 'POST' })).status, 402);
     // Imèl rezilta a voye apre tès la fini
     assert.equal(mailer.last.to, ana.user.email);
-    assert.match(mailer.last.text, /295\/295/);
+    assert.match(mailer.last.text, /400\/400/);
   });
 
   it('repons apre tan an pa konte; tès abandone a fèmen', async () => {
@@ -255,7 +255,7 @@ describe('USFAH-Kwiz', () => {
     assert.equal(a.score, 0);
     // Imèl rezilta a voye menm pou tès abandone sweepAttempts fèmen yo
     assert.equal(mailer.last.to, bob.user.email);
-    assert.match(mailer.last.text, /0\/295/);
+    assert.match(mailer.last.text, /0\/400/);
   });
 
   it('klasman: pi bon tès, egalite pa dire, limit minwi; fèmti mwa a', async () => {
@@ -268,7 +268,7 @@ describe('USFAH-Kwiz', () => {
 
     const nov = await leaderboard('2026-11');
     assert.deepEqual(nov.map((r) => r.user_id), [bob.user.id, ana.user.id]);
-    assert.equal(nov[0].score, 295);
+    assert.equal(nov[0].score, 400);
     assert.equal(monthKey(haiti('2026-11-30T23:59:59')), '2026-11');
 
     await closeFinishedMonths(haiti('2026-12-01T00:05:00'));
@@ -520,7 +520,7 @@ describe('USFAH-Kwiz', () => {
     const eve = await register('Eve Aza', '37000041');
     const seen = [];
     let tests = 0;
-    // 64 kesyon pa nivo: 9 tès (7 fasil, 7 mwayen), apre sa pa gen ase ankò
+    // 150 kesyon difisil: 7 tès (20 chak), apre sa pa gen ase ankò
     for (;;) {
       const p = await api('/payments', { token: eve.token, method: 'POST' });
       if (p.status !== 201) {
@@ -535,8 +535,8 @@ describe('USFAH-Kwiz', () => {
       await play(eve.user.id, new Date());
       assert.ok(++tests < 20);
     }
-    assert.equal(tests, 9);
-    assert.equal(seen.length, 9 * 20);
+    assert.equal(tests, 7);
+    assert.equal(seen.length, 7 * 20);
     assert.equal(new Set(seen).size, seen.length, 'okenn repetisyon');
   });
 

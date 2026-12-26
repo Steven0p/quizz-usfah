@@ -23,7 +23,7 @@ export const config = {
   priceHtg: int('TEST_PRICE_HTG', 100),
   retryPriceHtg: int('RETRY_PRICE_HTG', 50),
   prizeHtg: int('PRIZE_HTG', 10000),
-  mix: { easy: int('MIX_EASY', 7), medium: int('MIX_MEDIUM', 7), hard: int('MIX_HARD', 6) },
+  mix: { easy: int('MIX_EASY', 0), medium: int('MIX_MEDIUM', 0), hard: int('MIX_HARD', 20) },
   points: { easy: 10, medium: 15, hard: 20 },
   secondsPerQuestion: int('SECONDS_PER_QUESTION', 20),
   graceMs: 2000,
