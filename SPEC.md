@@ -95,6 +95,7 @@ Yon moun dwe kreye kont anvan li wè akèy, klasman oswa gayan (desizyon mèt pw
 | POST | `/auth/forgot-password` | `phone` |
 | POST | `/auth/reset-password` | `phone, code, password` |
 | GET / PATCH / DELETE | `/me` | pwofil, akò piblikasyon, efase kont |
+| PATCH | `/me/password` (`currentPassword, newPassword`) | chanje modpas; lòt sesyon yo dekonekte |
 
 ### Jwè (F2–F4)
 | Metòd | Chemen | Repons |

@@ -28,7 +28,10 @@ export default {
   ranking: { title: 'Klasman', player: 'Jwè', rank: 'Plas', empty: 'Pa gen okenn tès pou mwa sa a.' },
   winners: { title: 'Gayan yo', empty: 'Poko gen gayan.', paid: 'peye', pending: 'ap verifye' },
   history: { title: 'Istorik tès ou', empty: 'Ou poko pase okenn tès.', states: { finished: 'fini', void: 'anile' } },
-  profile: { title: 'Pwofil', consent: 'Mwen dakò pou non mwen parèt sou paj gayan yo si mwen genyen', logout: 'Dekonekte', delete: 'Efase kont mwen', deleteWarn: 'Kont ou ak done pèsonèl ou ap efase nèt. Tès ou peye ki poko sèvi ap pèdi.', deleteConfirm: 'Wi, efase l' },
+  profile: {
+    title: 'Pwofil', consent: 'Mwen dakò pou non mwen parèt sou paj gayan yo si mwen genyen', logout: 'Dekonekte', delete: 'Efase kont mwen', deleteWarn: 'Kont ou ak done pèsonèl ou ap efase nèt. Tès ou peye ki poko sèvi ap pèdi.', deleteConfirm: 'Wi, efase l',
+    changePassword: 'Chanje modpas', currentPassword: 'Ansyen modpas', newPassword: 'Nouvo modpas', passwordChanged: 'Modpas la chanje.',
+  },
   rules: {
     title: 'Règleman',
     draft: 'Vèsyon pwovizwa: li poko valide ak yon avoka.',

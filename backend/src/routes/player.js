@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { query, tx } from '../db.js';
-import { verifyPassword } from '../lib/crypto.js';
+import { hashPassword, verifyPassword } from '../lib/crypto.js';
 import { fail, parse } from '../lib/errors.js';
 import { limiter } from '../lib/limit.js';
 import { monthKey } from '../lib/time.js';
@@ -12,7 +12,7 @@ import { leaderboard } from '../services/leaderboard.js';
 import { createPayment, verifyPayment } from '../services/payments.js';
 import { mock } from '../services/providers/mock.js';
 import { answer, currentQuestion, startAttempt } from '../services/quiz.js';
-import { publicUser } from './auth.js';
+import { password, publicUser } from './auth.js';
 
 export const player = Router();
 const me = Router();
@@ -25,6 +25,18 @@ me.patch('/me', async (req, res) => {
   const { publishConsent } = parse(z.object({ publishConsent: z.boolean() }), req.body);
   await query('UPDATE users SET publish_consent=? WHERE id=?', [publishConsent, req.user.id]);
   res.json({ publishConsent });
+});
+
+// Chanje modpas: egzije ansyen modpas la; dekonekte tout lòt sesyon (sa a rete valab)
+const passwordChangeLimit = limiter({ skipSuccessfulRequests: true, limit: 10, keyGenerator: (req) => `me-password|${req.user.id}` });
+me.patch('/me/password', passwordChangeLimit, async (req, res) => {
+  const { currentPassword, newPassword } = parse(
+    z.object({ currentPassword: z.string().max(128), newPassword: password }).strict(), req.body,
+  );
+  if (!(await verifyPassword(currentPassword, req.user.password_hash))) fail(401, 'BAD_CREDENTIALS', 'Ansyen modpas la pa bon');
+  await query('UPDATE users SET password_hash=? WHERE id=?', [await hashPassword(newPassword), req.user.id]);
+  await query('DELETE FROM sessions WHERE user_id=? AND token_hash != ?', [req.user.id, req.tokenHash]);
+  res.json({ message: 'Modpas la chanje' });
 });
 
 // Efase kont: done pèsonèl yo efase, dosye peman yo rete (kontabilite)

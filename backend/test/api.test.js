@@ -402,6 +402,24 @@ describe('USFAH-Kwiz', () => {
     assert.equal((await api('/me', { token: dan.token })).status, 401);
   });
 
+  it('chanje modpas: ansyen modpas obligatwa, lòt sesyon dekonekte, sa a rete', async () => {
+    const eli = await register('Eli Modpas', '37000032');
+    const token2 = (await api('/auth/login', { body: { identifier: '37000032', password: 'modpas-sekre' } })).body.token;
+
+    const bad = await api('/me/password', { token: eli.token, method: 'PATCH', body: { currentPassword: 'pa-bon', newPassword: 'nouvo-modpas-long' } });
+    assert.equal(bad.body.error.code, 'BAD_CREDENTIALS');
+
+    const ok = await api('/me/password', { token: eli.token, method: 'PATCH', body: { currentPassword: 'modpas-sekre', newPassword: 'nouvo-modpas-long' } });
+    assert.equal(ok.status, 200);
+
+    // Sesyon ki te sèvi pou chanje a rete valab; lòt sesyon an dekonekte
+    assert.equal((await api('/me', { token: eli.token })).status, 200);
+    assert.equal((await api('/me', { token: token2 })).status, 401);
+
+    // Ansyen modpas la pa mache ankò; nouvo a mache
+    assert.equal((await api('/auth/login', { body: { identifier: '37000032', password: 'modpas-sekre' } })).status, 401);
+    assert.equal((await api('/auth/login', { body: { identifier: '37000032', password: 'nouvo-modpas-long' } })).status, 200);
+  });
 
   it('yon jwè pa janm wè menm kesyon an de fwa; san kesyon nèf, pa gen peman', async () => {
     const eve = await register('Eve Aza', '37000041');

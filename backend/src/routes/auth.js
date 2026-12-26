@@ -33,7 +33,7 @@ const codeLimit = limiter({
 // Nimewo Ayiti: 8 chif, ak oswa san +509
 const phone = z.string().transform((s) => s.replace(/[\s()-]/g, ''))
   .pipe(z.string().regex(/^(\+?509)?\d{8}$/)).transform((s) => `+509${s.slice(-8)}`);
-const password = z.string().min(8).max(128);
+export const password = z.string().min(8).max(128);
 const email = z.string().trim().toLowerCase().max(190).pipe(z.email());
 const code = z.string().regex(/^\d{6}$/);
 
