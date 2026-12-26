@@ -8,7 +8,7 @@ import { fail, parse } from '../lib/errors.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { leaderboard } from '../services/leaderboard.js';
 import { generateQuestions } from '../services/groq.js';
-import { SUBJECTS, toSubject } from '../subjects.js';
+import { activeSubjects, findSubject } from '../subjects.js';
 import { checkPayout, payWinner } from '../services/payouts.js';
 import { sendCode, useCode } from '../services/codes.js';
 
@@ -23,7 +23,6 @@ const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const text = (max) => z.string().trim().min(1).max(max);
 
 // ---- bank kesyon (F7) ----
-const subject = z.string().transform(toSubject).pipe(z.enum(SUBJECTS));
 const choices = z.array(text(200)).length(4)
   .refine((o) => new Set(o).size === 4, 'repons yo dwe diferan');
 const question = z.object({
@@ -33,9 +32,16 @@ const question = z.object({
   optionsFr: choices,
   correctIndex: z.number().int().min(0).max(3),
   difficulty: z.enum(['easy', 'medium', 'hard']),
-  category: subject,
+  category: text(60), // rezoud kont lis matyè aktif yo apre (resolveCategory)
   active: z.boolean().default(true),
 });
+
+/** Aksepte "enfomatik", elatriye; refize yon matyè ki pa egziste oswa ki dezaktive. */
+async function resolveCategory(raw, subjects) {
+  const name = findSubject(subjects ?? await activeSubjects(), raw);
+  if (!name) fail(400, 'BAD_SUBJECT', 'Matyè sa a pa egziste oswa li dezaktive');
+  return name;
+}
 
 async function insertQuestion(conn, q) {
   const now = new Date();
@@ -56,6 +62,7 @@ admin.get('/questions', editors, async (req, res) => {
 
 admin.post('/questions', editors, async (req, res) => {
   const q = parse(question, req.body);
+  q.category = await resolveCategory(q.category);
   const newId = await tx(async (conn) => {
     const n = await insertQuestion(conn, q);
     await audit(req.user.id, 'question.create', 'question', n, q, conn);
@@ -67,6 +74,7 @@ admin.post('/questions', editors, async (req, res) => {
 admin.patch('/questions/:id', editors, async (req, res) => {
   const qid = id(req);
   const patch = parse(question.partial().extend({ active: z.boolean().optional() }), req.body);
+  if (patch.category !== undefined) patch.category = await resolveCategory(patch.category);
   await tx(async (conn) => {
     const [cur] = await query('SELECT * FROM questions WHERE id=? FOR UPDATE', [qid], conn);
     if (!cur) fail(404, 'NOT_FOUND', 'Kesyon an pa egziste');
@@ -93,17 +101,18 @@ admin.patch('/questions/:id', editors, async (req, res) => {
 // Kesyon AI yo antre dezaktive: yon editè dwe verifye chak youn anvan li aktive l
 admin.post('/questions/generate', editors, async (req, res) => {
   const body = parse(z.object({
-    topic: subject,
+    topic: text(60),
     difficulty: z.enum(['easy', 'medium', 'hard']),
     count: z.number().int().min(1).max(20),
   }), req.body);
-  const generated = await generateQuestions(body);
+  const topic = await resolveCategory(body.topic);
+  const generated = await generateQuestions({ ...body, topic });
   const created = await tx(async (conn) => {
     let n = 0;
     for (const q of generated) {
       const [dup] = await query('SELECT id FROM questions WHERE body=?', [q.body], conn);
       if (dup) continue;
-      await insertQuestion(conn, { ...q, category: body.topic, active: false });
+      await insertQuestion(conn, { ...q, category: topic, active: false });
       n++;
     }
     await audit(req.user.id, 'question.generate', 'question', 'groq', { ...body, created: n }, conn);
@@ -134,9 +143,15 @@ admin.post('/questions/import', editors, express.text({ type: 'text/csv', limit:
       difficulty: LEVELS[r.difficulty?.toLowerCase()],
       category: r.category,
     });
-    if (p.success) valid.push(p.data);
+    if (p.success) valid.push({ ...p.data, line: i + 2 });
     else errors.push({ line: i + 2, field: p.error.issues[0].path.join('.') });
   });
+  const subjects = await activeSubjects();
+  for (const q of valid) {
+    const name = findSubject(subjects, q.category);
+    if (name) q.category = name;
+    else errors.push({ line: q.line, field: 'category' });
+  }
   // Tout oswa anyen, pou pa gen enpòtasyon a mwatye
   if (errors.length) return res.status(400).json({ error: { code: 'BAD_ROWS', message: 'Gen liy ki pa bon' }, errors });
   await tx(async (conn) => {
@@ -144,6 +159,61 @@ admin.post('/questions/import', editors, express.text({ type: 'text/csv', limit:
     await audit(req.user.id, 'question.import', 'question', 'csv', { count: valid.length }, conn);
   });
   res.status(201).json({ imported: valid.length });
+});
+
+// ---- matyè yo (F10) ----
+admin.get('/subjects', editors, async (_req, res) => {
+  res.json({
+    subjects: await query('SELECT name, active, created_at AS createdAt FROM subjects ORDER BY name'),
+  });
+});
+
+admin.post('/subjects', admins, async (req, res) => {
+  const { name } = parse(z.object({ name: text(60) }), req.body);
+  const now = new Date();
+  try {
+    await query('INSERT INTO subjects (name, active, created_at, updated_at) VALUES (?,TRUE,?,?)', [name, now, now]);
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') fail(409, 'ALREADY_EXISTS', 'Yon matyè ak non sa a deja egziste');
+    throw err;
+  }
+  await audit(req.user.id, 'subject.create', 'subject', name, { name });
+  res.status(201).json({ name });
+});
+
+admin.patch('/subjects/:name', admins, async (req, res) => {
+  const current = decodeURIComponent(req.params.name);
+  const patch = parse(z.object({ name: text(60).optional(), active: z.boolean().optional() }).strict(), req.body);
+  const next = await tx(async (conn) => {
+    const [cur] = await query('SELECT * FROM subjects WHERE name=? FOR UPDATE', [current], conn);
+    if (!cur) fail(404, 'NOT_FOUND', 'Matyè sa a pa egziste');
+    const nextName = patch.name ?? cur.name;
+    if (nextName !== cur.name) {
+      const [dup] = await query('SELECT 1 FROM subjects WHERE name=?', [nextName], conn);
+      if (dup) fail(409, 'ALREADY_EXISTS', 'Yon matyè ak non sa a deja egziste');
+      // Chanje non an tout kote li itilize, pou kesyon ki deja la yo pa pèdi matyè yo
+      await query('UPDATE questions SET category=? WHERE category=?', [nextName, cur.name], conn);
+      await query('UPDATE subjects SET name=? WHERE name=?', [nextName, cur.name], conn);
+    }
+    if (patch.active !== undefined) await query('UPDATE subjects SET active=? WHERE name=?', [patch.active, nextName], conn);
+    await query('UPDATE subjects SET updated_at=? WHERE name=?', [new Date(), nextName], conn);
+    await audit(req.user.id, 'subject.update', 'subject', nextName, { before: cur, patch }, conn);
+    return nextName;
+  });
+  res.json({ name: next });
+});
+
+admin.delete('/subjects/:name', admins, async (req, res) => {
+  const name = decodeURIComponent(req.params.name);
+  await tx(async (conn) => {
+    const [cur] = await query('SELECT * FROM subjects WHERE name=? FOR UPDATE', [name], conn);
+    if (!cur) fail(404, 'NOT_FOUND', 'Matyè sa a pa egziste');
+    const [{ n }] = await query('SELECT COUNT(*) AS n FROM questions WHERE category=?', [name], conn);
+    if (n > 0) fail(409, 'IN_USE', 'Gen kesyon ki sèvi ak matyè sa a. Dezaktive l pito, oswa chanje kesyon yo anvan');
+    await query('DELETE FROM subjects WHERE name=?', [name], conn);
+    await audit(req.user.id, 'subject.delete', 'subject', name, null, conn);
+  });
+  res.status(204).end();
 });
 
 // ---- tablo administratè (F8) ----

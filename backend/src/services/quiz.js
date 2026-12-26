@@ -3,7 +3,7 @@ import { pool, query, tx } from '../db.js';
 import { shuffle } from '../lib/crypto.js';
 import { fail } from '../lib/errors.js';
 import { haitiDay, monthKey } from '../lib/time.js';
-import { SUBJECTS } from '../subjects.js';
+import { activeSubjects } from '../subjects.js';
 
 /**
  * Kesyon jwè a PA JANM wè: ni menm kesyon an, ni yon kopi ki gen menm tèks la
@@ -19,9 +19,11 @@ async function freshQuestions(userId, conn = pool) {
   const ids = new Set(seen.map((r) => r.question_id));
   // aq.body ka an franse; source se vèsyon kreyòl la
   const texts = new Set(seen.flatMap((r) => [sameText(r.body), sameText(r.source)]));
+  const subjects = await activeSubjects(conn);
+  if (!subjects.length) return [];
   const rows = await query(
     // Se sèlman kesyon ki gen toude lang yo: tout jwè gen menm bank kesyon an
-    'SELECT * FROM questions WHERE active=TRUE AND body_fr IS NOT NULL AND category IN (?)', [SUBJECTS], conn,
+    'SELECT * FROM questions WHERE active=TRUE AND body_fr IS NOT NULL AND category IN (?)', [subjects], conn,
   );
   return shuffle(rows).filter((q) => {
     const text = sameText(q.body);
@@ -48,7 +50,7 @@ export async function testsAvailable(userId) {
 async function pickQuestions(userId, conn) {
   const fresh = await freshQuestions(userId, conn);
   const levels = shuffle(Object.entries(config.mix).flatMap(([level, n]) => Array(n).fill(level)));
-  const order = shuffle(SUBJECTS);
+  const order = shuffle(await activeSubjects(conn));
   const used = new Set();
   return levels.map((level, i) => {
     const subject = order[i % order.length];

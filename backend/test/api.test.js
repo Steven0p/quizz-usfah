@@ -15,7 +15,7 @@ const { startAttempt, answer, currentQuestion, sweepAttempts } = await import('.
 const { closeFinishedMonths, leaderboard } = await import('../src/services/leaderboard.js');
 const { hashPassword } = await import('../src/lib/crypto.js');
 const { monthKey } = await import('../src/lib/time.js');
-const { SUBJECTS } = await import('../src/subjects.js');
+const { activeSubjects } = await import('../src/subjects.js');
 
 let base, server;
 async function api(path, { body, token, method, csv } = {}) {
@@ -64,6 +64,8 @@ async function play(userId, start, good = 20, ms = 1000) {
   return state;
 }
 
+let SUBJECTS;
+
 const haiti = (iso) => new Date(`${iso}-05:00`); // lè Pòtoprens an ivè
 
 before(async () => {
@@ -77,6 +79,7 @@ before(async () => {
   await conn.query('SET FOREIGN_KEY_CHECKS=1');
   conn.release();
 
+  SUBJECTS = await activeSubjects();
   const now = new Date();
   for (const difficulty of ['easy', 'medium', 'hard']) {
     for (let i = 0; i < 64; i++) {
@@ -218,6 +221,62 @@ describe('USFAH-Kwiz', () => {
 
     const csv = await api('/admin/reports/payments.csv', { token });
     assert.match(csv.body, /order_id/);
+  });
+
+  it('matyè: admin ka kreye/chanje non/dezaktive/efase yon matyè', async () => {
+    const [adm] = await query(`SELECT * FROM users WHERE phone='+50937000009'`);
+    const token = 'jeton-tes-matye';
+    await query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (SHA2(?,256),?,?)',
+      [token, adm.id, new Date(Date.now() + 60_000)]);
+
+    // Yon editè ka wè lis la, men se admin sèlman ki ka modifye l
+    await register('Edi Tè', '37000060');
+    await query(`UPDATE users SET role='editor' WHERE phone='+50937000060'`);
+    // Estaf yo konekte ak imèl yo, pa telefòn
+    const editorLogin = await api('/auth/login', { body: { identifier: 'j37000060@example.com', password: 'modpas-sekre' } });
+    const editorToken = editorLogin.body.token;
+    assert.equal((await api('/admin/subjects', { token: editorToken })).status, 200);
+    assert.equal((await api('/admin/subjects', { token: editorToken, method: 'POST', body: { name: 'Literati' } })).status, 403);
+
+    // Kreye yon nouvo matyè, pa ka gen de ak menm non
+    const created = await api('/admin/subjects', { token, method: 'POST', body: { name: 'Literati' } });
+    assert.equal(created.status, 201);
+    const dup = await api('/admin/subjects', { token, method: 'POST', body: { name: 'Literati' } });
+    assert.equal(dup.body.error.code, 'ALREADY_EXISTS');
+
+    // Konfigirasyon piblik la gen nouvo matyè a
+    assert.ok((await api('/config')).body.subjects.includes('Literati'));
+
+    // Yon kesyon ka itilize l
+    const q = await api('/admin/questions', { token, method: 'POST', body: {
+      body: 'Ki woman...?', options: ['A', 'B', 'C', 'D'], bodyFr: 'Quel roman...?', optionsFr: ['A', 'B', 'C', 'D'],
+      correctIndex: 0, difficulty: 'easy', category: 'LITERATI',
+    } });
+    assert.equal(q.status, 201);
+
+    // Yon matyè ki pa egziste refize
+    const bad = await api('/admin/questions', { token, method: 'POST', body: {
+      body: 'X?', options: ['A', 'B', 'C', 'D'], bodyFr: 'X?', optionsFr: ['A', 'B', 'C', 'D'],
+      correctIndex: 0, difficulty: 'easy', category: 'Pa Egziste',
+    } });
+    assert.equal(bad.body.error.code, 'BAD_SUBJECT');
+
+    // Pa ka efase yon matyè ki gen kesyon ladan l; dezaktive l pito
+    assert.equal((await api('/admin/subjects/Literati', { token, method: 'DELETE' })).body.error.code, 'IN_USE');
+    const off = await api('/admin/subjects/Literati', { token, method: 'PATCH', body: { active: false } });
+    assert.equal(off.status, 200);
+    assert.ok(!(await api('/config')).body.subjects.includes('Literati'));
+
+    // Chanje non an mete ajou kesyon ki te deja la yo
+    const renamed = await api('/admin/subjects/Literati', { token, method: 'PATCH', body: { name: 'Lèt ak Literati', active: true } });
+    assert.equal(renamed.body.name, 'Lèt ak Literati');
+    const [moved] = await query(`SELECT category FROM questions WHERE id=?`, [q.body.id]);
+    assert.equal(moved.category, 'Lèt ak Literati');
+
+    // Efase apre ou retire kesyon an mache
+    await api(`/admin/questions/${q.body.id}`, { token, method: 'PATCH', body: { category: 'Istwa Ayiti' } });
+    assert.equal((await api('/admin/subjects/Lèt ak Literati', { token, method: 'DELETE' })).status, 204);
+    assert.equal((await api('/admin/subjects/Lèt ak Literati', { token, method: 'DELETE' })).status, 404);
   });
 
   it('Groq: kesyon yo antre dezaktive, sa ki pa bon yo rejte', async () => {

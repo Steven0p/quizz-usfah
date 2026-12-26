@@ -1,9 +1,10 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBook, faCircleQuestion, faMoneyBillWave, faStopwatch, faTrophy, faUsers } from '@fortawesome/free-solid-svg-icons';
+import { faBook, faCircleQuestion, faMoneyBillWave, faStopwatch, faTags, faTrophy, faUsers } from '@fortawesome/free-solid-svg-icons';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from '../../auth';
 import { t } from '../../i18n';
 import Questions from './Questions';
+import Subjects from './Subjects';
 import { Attempts, Audit, Payments, Users, Winners } from './Records';
 
 export default function Admin() {
@@ -11,6 +12,7 @@ export default function Admin() {
   const tabs = [
     ['kesyon', t.admin.questions, <Questions />, faCircleQuestion],
     ...(user.role === 'admin' ? [
+      ['matye', t.admin.subjects, <Subjects />, faTags],
       ['jwe', t.admin.users, <Users />, faUsers],
       ['peman', t.admin.payments, <Payments />, faMoneyBillWave],
       ['tes', t.admin.attempts, <Attempts />, faStopwatch],

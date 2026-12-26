@@ -1,7 +1,7 @@
 export default {
   season: { greeting: (y) => `Jwaye Nwèl ak Bòn Ane ${y}!`, snowOn: 'Fè nèj la tonbe', snowOff: 'Sispann nèj la' },
   nav: { register: 'Kreye kont', home: 'Akèy', play: 'Jwe', ranking: 'Klasman', winners: 'Gayan', history: 'Istorik', profile: 'Pwofil', admin: 'Admin', login: 'Konekte', rules: 'Règleman' },
-  common: { show: 'Montre', hide: 'Kache', loading: 'N ap chaje…', retry: 'Eseye ankò', save: 'Anrejistre', cancel: 'Anile', name: 'Non', phone: 'Telefòn', email: 'Imèl', password: 'Modpas', code: 'Kòd (6 chif)', date: 'Dat', status: 'Estati', score: 'Nòt', time: 'Tan', month: 'Mwa', amount: 'Montan', prev: 'Anvan', next: 'Apre', network: 'Pa gen koneksyon ak sèvè a' },
+  common: { show: 'Montre', hide: 'Kache', loading: 'N ap chaje…', retry: 'Eseye ankò', save: 'Anrejistre', cancel: 'Anile', name: 'Non', phone: 'Telefòn', email: 'Imèl', password: 'Modpas', code: 'Kòd (6 chif)', date: 'Dat', status: 'Estati', score: 'Nòt', time: 'Tan', month: 'Mwa', amount: 'Montan', prev: 'Anvan', next: 'Apre', network: 'Pa gen koneksyon ak sèvè a', delete: 'Efase' },
   home: { title: 'Teste konesans ou. Genyen chak mwa.', lead: (prize) => `Jwè ki gen pi bon nòt nan mwa a genyen ${prize} goud.`, facts: (n, s, price) => `${n} kesyon · ${s} segonn chak · ${price} goud pa tès`, start: 'Pase yon tès', register: 'Kreye yon kont',
     prize: 'Pri mwa a', how: 'Kijan sa mache', rank: 'Wè klasman an', winners: 'Gayan yo',
     steps: [['Kreye kont ou', 'Ak non ou, nimewo telefòn ou ak imèl ou.'], ['Peye yon tès', 'Tès la louvri sèlman lè peman an konfime.'], ['Reponn vit', 'Pi bon tès ou nan mwa a antre nan klasman an.']],
@@ -47,7 +47,8 @@ export default {
     ],
   },
   admin: {
-    questions: 'Kesyon', users: 'Jwè', payments: 'Peman', attempts: 'Tès', winners: 'Gayan', audit: 'Jounal',
+    questions: 'Kesyon', subjects: 'Matyè', users: 'Jwè', payments: 'Peman', attempts: 'Tès', winners: 'Gayan', audit: 'Jounal',
+    subjectName: 'Non matyè a', subjectAdd: 'Ajoute matyè', subjectDeleteSure: (n) => `Efase matyè "${n}" nèt? Sa mache sèlman si pa gen kesyon ki sèvi avè l ankò.`,
     ai: 'Kreye kesyon ak AI (Groq)', topic: 'Matyè', topicHint: 'Egzanp: istwa Ayiti, jewografi', count: 'Konbyen (1–20)', generate: 'Kreye bouyon', generating: 'N ap kreye…',
     generated: (n) => `${n} bouyon kreye. Yo dezaktive: verifye chak kesyon ak bon repons lan anvan ou aktive l.`,
     newQuestion: 'Nouvo kesyon', editQuestion: 'Korije kesyon an', body: 'Kesyon', option: (l) => `Repons ${l}`, correct: 'Bon repons', bodyFr: 'Kesyon an franse', optionFr: (l) => `Repons ${l} an franse`, difficulty: 'Nivo', category: 'Matyè', chooseSubject: 'Chwazi yon matyè', active: 'Aktif',

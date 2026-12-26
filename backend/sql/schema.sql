@@ -164,3 +164,22 @@ ALTER TABLE attempts ADD COLUMN IF NOT EXISTS lang CHAR(2) NOT NULL DEFAULT 'ht'
 
 -- Lè travay otomatik la te verifye peman an pou dènye fwa (pou tout peman pase chak yon)
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS checked_at DATETIME(3) NULL;
+
+-- Matyè tès yo: admin ka ajoute/chanje non/dezaktive/efase yo (F10)
+CREATE TABLE IF NOT EXISTS subjects (
+  name       VARCHAR(60) PRIMARY KEY,
+  active     BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at DATETIME(3) NOT NULL,
+  updated_at DATETIME(3) NOT NULL
+) ENGINE=InnoDB;
+
+-- Simen 8 matyè orijinal yo si tab la vid (premye fwa sèlman)
+INSERT IGNORE INTO subjects (name, active, created_at, updated_at) VALUES
+  ('Biyoloji', TRUE, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)),
+  ('Enfòmatik', TRUE, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)),
+  ('Matematik', TRUE, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)),
+  ('Jeyoloji', TRUE, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)),
+  ('Istwa Ayiti', TRUE, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)),
+  ('Syans sosyal', TRUE, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)),
+  ('Fizik', TRUE, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)),
+  ('Chimi', TRUE, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3));

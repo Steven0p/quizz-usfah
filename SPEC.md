@@ -13,7 +13,7 @@ Sous: `USFAH-Kwiz_Kaye_de_chaj.pdf` v1.0. Kòd F1–F13 yo se menm ak kaye de ch
 | Kesyon ak tan | 20 kesyon, 20 s | `SECONDS_PER_QUESTION`, `MIX_*` |
 | Repatisyon fasil/mwayen/difisil (pa presize) | 7 / 7 / 6 (maks 295 pwen) | `MIX_EASY`, `MIX_MEDIUM`, `MIX_HARD` |
 | Limit tès pa jou | pa gen limit | `DAILY_ATTEMPT_LIMIT` (0 = san limit) |
-| Matyè kesyon yo | Biyoloji, Enfòmatik, Matematik, Jeyoloji, Istwa Ayiti, Syans sosyal, Fizik, Chimi; 2–3 kesyon pa matyè | `backend/src/subjects.js` |
+| Matyè kesyon yo | Biyoloji, Enfòmatik, Matematik, Jeyoloji, Istwa Ayiti, Syans sosyal, Fizik, Chimi, elatriye; admin ka ajoute/chanje non/dezaktive/efase yo (F10) nan tab "Matyè" | tab `subjects`, `backend/src/subjects.js` |
 | Mwayen peman | MonCash (+ founisè `mock` pou devlopman) | `PAYMENT_PROVIDER` |
 | Kòd verifikasyon | imèl ak Resend (kaye de chaj F1 te pale de verifikasyon telefòn) | `RESEND_API_KEY`, `EMAIL_FROM` |
 
@@ -114,6 +114,8 @@ Yon moun dwe kreye kont anvan li wè akèy, klasman oswa gayan (desizyon mèt pw
 | GET / POST / PATCH | `/admin/questions`, `/admin/questions/:id` | editè, admin |
 | POST | `/admin/questions/import` (`text/csv`) | editè, admin |
 | POST | `/admin/questions/generate` (`topic, difficulty, count`): bouyon AI (Groq), dezaktive | editè, admin |
+| GET | `/admin/subjects` (lis matyè yo, aktif oswa pa) | editè, admin |
+| POST / PATCH / DELETE | `/admin/subjects`, `/admin/subjects/:name` (kreye, chanje non, aktive/dezaktive, efase) | admin |
 | GET | `/admin/users`, `/admin/payments`, `/admin/attempts`, `/admin/winners`, `/admin/audit` | admin |
 | PATCH | `/admin/users/:id` (wòl, bloke, sispèk) | admin |
 | POST | `/admin/payments/:id/refund` (anrejistre yon ranbousman ki fèt alamen) | admin |

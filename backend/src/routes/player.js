@@ -6,7 +6,7 @@ import { verifyPassword } from '../lib/crypto.js';
 import { fail, parse } from '../lib/errors.js';
 import { limiter } from '../lib/limit.js';
 import { monthKey } from '../lib/time.js';
-import { SUBJECTS } from '../subjects.js';
+import { activeSubjects } from '../subjects.js';
 import { authenticate, playerOnly } from '../middleware/auth.js';
 import { leaderboard } from '../services/leaderboard.js';
 import { createPayment, verifyPayment } from '../services/payments.js';
@@ -105,10 +105,10 @@ me.get('/attempts', async (req, res) => {
 });
 
 // ---- /config piblik (paj règleman); klasman ak gayan mande yon kont ----
-player.get('/config', (_req, res) => res.json({
+player.get('/config', async (_req, res) => res.json({
   priceHtg: config.priceHtg, prizeHtg: config.prizeHtg,
   questions: config.mix.easy + config.mix.medium + config.mix.hard,
-  secondsPerQuestion: config.secondsPerQuestion, points: config.points, subjects: SUBJECTS,
+  secondsPerQuestion: config.secondsPerQuestion, points: config.points, subjects: await activeSubjects(),
   mockPayments: config.paymentProvider === 'mock',
   paymentMethods: config.paymentProvider === 'plopplop' ? config.plopplop.methods : [],
 }));
