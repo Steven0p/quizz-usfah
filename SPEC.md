@@ -75,6 +75,9 @@ Detay: `backend/sql/schema.sql`.
 - Yon peman ki rete `pending` plis pase 24è (founisè a pa janm reponn "peye") vin `failed` otomatikman; nou sispann re-verifye l.
 - Mwa a fèmen 2 minit apre minwi. Klasman an kopye nan `rankings`; 1e a vin gayan `pending`.
 - Si gayan an diskalifye, dezyèm nan pran plas li.
+- Chak fwa yon jwè reponn yon kesyon, sèvè a di l si repons li an bon oswa mal (tchèk/kwa), men **pa janm ki repons ki te bon lan** si l te mal.
+- Apre tès la fini, jwè a ka wè yon rekapitilasyon: chak kesyon, si li te bon, ak pwòp repons li a — **janm bon repons lan si li te mal**.
+- Yon jwè ki fini yon tès ki te koute pri plen (`TEST_PRICE_HTG`) ka repase l **yon sèl fwa**, pou mwatye pri (`RETRY_PRICE_HTG`), ak kesyon diferan. Ofri a disparèt lè peman repase a konfime; yon tès ki soti nan yon repase pa ka li menm ofri yon lòt repase.
 
 ## 5. API REST (`/api`)
 
@@ -109,8 +112,10 @@ Yon moun dwe kreye kont anvan li wè akèy, klasman oswa gayan (desizyon mèt pw
 | POST | `/payments/:orderId/mock-pay` | devlopman sèlman (`PAYMENT_PROVIDER=mock`) |
 | POST | `/attempts` | kòmanse, oswa retounen nan tès ki ouvè a |
 | GET | `/attempts/current` | kesyon aktyèl la ak `secondsLeft` |
-| POST | `/attempts/current/answer` | `position, choice (0–3 oswa null)` |
+| POST | `/attempts/current/answer` | `position, choice (0–3 oswa null)` → ajoute `wasCorrect` |
 | GET | `/attempts` | istorik, nòt, plas nan mwa a |
+| GET | `/attempts/:id/review` | detay repons (bon/mal, pwòp repons ou), ofri repase si li disponib |
+| POST | `/attempts/:id/retry-payment` | kreye peman pou repase tès la pou mwatye pri a |
 
 ### Editè ak administratè (F7–F9)
 | Metòd | Chemen | Wòl |

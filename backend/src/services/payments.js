@@ -34,7 +34,7 @@ async function emailPaymentConfirmed(userId, amount) {
   }
 }
 
-export async function createPayment(user, { method, phone } = {}) {
+export async function createPayment(user, { method, phone, retryOfAttemptId } = {}) {
   if (config.paymentProvider === 'none') fail(503, 'PAYMENTS_CLOSED', 'Peman yo poko louvri. Tounen byento');
   let chosen;
   if (config.paymentProvider === 'plopplop') {
@@ -55,15 +55,35 @@ export async function createPayment(user, { method, phone } = {}) {
     fail(409, 'NO_NEW_QUESTIONS', 'Pa gen ase kesyon nèf pou yon lòt tès kounye a. Tounen pita');
   }
 
+  const amount = retryOfAttemptId ? config.retryPriceHtg : config.priceHtg;
   const orderId = `KWZ-${randomUUID()}`;
   await query(
-    'INSERT INTO payments (user_id, provider, order_id, payer, amount_htg, created_at) VALUES (?,?,?,?,?,?)',
-    [user.id, config.paymentProvider, orderId, payer, config.priceHtg, new Date()],
+    'INSERT INTO payments (user_id, provider, order_id, payer, amount_htg, retry_of_attempt_id, created_at) VALUES (?,?,?,?,?,?,?)',
+    [user.id, config.paymentProvider, orderId, payer, amount, retryOfAttemptId ?? null, new Date()],
   );
   const { redirectUrl } = await provider()
-    .create({ orderId, amount: config.priceHtg, method: chosen, phone: payer })
+    .create({ orderId, amount, method: chosen, phone: payer })
     .catch(unavailable);
-  return { orderId, redirectUrl, amount: config.priceHtg };
+  return { orderId, redirectUrl, amount };
+}
+
+/**
+ * Repase yon tès pou mwatye pri a: sèlman si tès orijinal la fini, li te koute pri plen
+ * an (pa yon lòt repase deja), epi jwè a poko itilize ofri sa a pou tès sa a.
+ */
+export async function createRetryPayment(user, attemptId, opts = {}) {
+  const [attempt] = await query(
+    `SELECT a.id, a.status, p.amount_htg FROM attempts a JOIN payments p ON p.id = a.payment_id
+     WHERE a.id=? AND a.user_id=?`, [attemptId, user.id],
+  );
+  if (!attempt) fail(404, 'NOT_FOUND', 'Tès sa a pa egziste');
+  if (attempt.status !== 'finished') fail(409, 'NOT_FINISHED', 'Tès sa a poko fini');
+  if (attempt.amount_htg !== config.priceHtg) fail(409, 'NOT_ELIGIBLE', 'Ofri repase a pa disponib pou tès sa a');
+  const [already] = await query(
+    `SELECT id FROM payments WHERE retry_of_attempt_id=? AND status='confirmed'`, [attemptId],
+  );
+  if (already) fail(409, 'ALREADY_USED', 'Ou deja itilize ofri repase a pou tès sa a');
+  return createPayment(user, { ...opts, retryOfAttemptId: attemptId });
 }
 
 /**

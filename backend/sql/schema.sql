@@ -165,6 +165,10 @@ ALTER TABLE attempts ADD COLUMN IF NOT EXISTS lang CHAR(2) NOT NULL DEFAULT 'ht'
 -- Lè travay otomatik la te verifye peman an pou dènye fwa (pou tout peman pase chak yon)
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS checked_at DATETIME(3) NULL;
 
+-- Repase yon tès pou mwatye pri a: konekte peman an ak tès plen pri ki bay dwa a
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS retry_of_attempt_id BIGINT UNSIGNED NULL;
+ALTER TABLE payments ADD KEY IF NOT EXISTS retry_of_attempt_id (retry_of_attempt_id);
+
 -- Matyè tès yo: admin ka ajoute/chanje non/dezaktive/efase yo (F10)
 CREATE TABLE IF NOT EXISTS subjects (
   name       VARCHAR(60) PRIMARY KEY,

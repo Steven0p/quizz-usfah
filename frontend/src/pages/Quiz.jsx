@@ -1,5 +1,5 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faGifts, faPlay, faRankingStar, faRotate, faStopwatch } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faGifts, faPlay, faRankingStar, faRotate, faStopwatch, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { api } from '../api';
@@ -9,6 +9,8 @@ import { Alert, Spinner } from '../ui';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const LANGS = { ht: 'Kreyòl', fr: 'Français' };
+const FEEDBACK_MS = 900;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export default function Quiz() {
   const { user } = useAuth();
@@ -17,14 +19,17 @@ export default function Quiz() {
   const [busy, setBusy] = useState(false);
   const [left, setLeft] = useState(0);
   const [rank, setRank] = useState(null);
+  const [review, setReview] = useState(null);
   const [seconds, setSeconds] = useState(20);
   const [lang, setLang] = useState(() => (localStorage.getItem('quizLang') === 'fr' ? 'fr' : 'ht'));
+  const [feedback, setFeedback] = useState(null); // { choice, correct } — jis pou sa jwè a te chwazi a
   const endsAt = useRef(0);
   const sending = useRef(false);
 
   const chooseLang = (value) => { setLang(value); localStorage.setItem('quizLang', value); };
 
   const show = useCallback((next) => {
+    setFeedback(null);
     if (next.lang) setLang(next.lang); // tès ki deja ouvè a kenbe lang li
     if (next.status === 'in_progress') {
       endsAt.current = Date.now() + next.secondsLeft * 1000;
@@ -55,9 +60,14 @@ export default function Quiz() {
   const resume = useCallback(() => call(() => api.get('/attempts/current')), [call]);
   useEffect(() => { if (user.role === 'player') resume(); }, [resume, user.role]);
 
-  const answer = useCallback((choice) => call(
-    () => api.post('/attempts/current/answer', { position: view.position, choice }),
-  ), [call, view?.position]);
+  const answer = useCallback((choice) => call(async () => {
+    const result = await api.post('/attempts/current/answer', { position: view.position, choice });
+    if (typeof result.wasCorrect === 'boolean') {
+      setFeedback({ choice, correct: result.wasCorrect });
+      await sleep(FEEDBACK_MS);
+    }
+    return result;
+  }), [call, view?.position]);
 
   // Kwonomèt afiche a; se sèvè a ki deside vre
   useEffect(() => {
@@ -72,8 +82,11 @@ export default function Quiz() {
   }, [view, answer]);
 
   useEffect(() => {
-    if (view?.status === 'finished') api.get('/attempts').then((r) => setRank(r.rank), () => {});
-  }, [view?.status]);
+    if (view?.status === 'finished') {
+      api.get('/attempts').then((r) => setRank(r.rank), () => {});
+      api.get(`/attempts/${view.attemptId}/review`).then(setReview, () => {});
+    }
+  }, [view?.status, view?.attemptId]);
 
   // Klavye: A–D oswa 1–4
   useEffect(() => {
@@ -105,8 +118,37 @@ export default function Quiz() {
         <p className="muted">{q.yourScore}</p>
         <p className="mx-auto my-4 grid size-40 place-items-center rounded-full border-8 border-gold text-5xl font-extrabold text-navy">{view.score}</p>
         {rank && <p className="font-semibold">{q.rank(rank)}</p>}
+
+        {review?.retry && (
+          <div className="card my-4 bg-gold-soft">
+            <p className="font-semibold">{q.retryOffer(review.retry.priceHtg)}</p>
+            <Link className="btn-gold" to={`/peman/repase/${view.attemptId}`}>
+              <FontAwesomeIcon icon={faRotate} />{t.pay.buy(review.retry.priceHtg)}
+            </Link>
+          </div>
+        )}
+
         <Link className="btn-primary" to="/klasman"><FontAwesomeIcon icon={faRankingStar} />{t.nav.ranking}</Link>
         <Link className="btn-secondary" to="/peman"><FontAwesomeIcon icon={faPlay} />{t.home.start}</Link>
+
+        {review && (
+          <div className="mt-6 text-left">
+            <h2>{q.reviewTitle}</h2>
+            <ul className="grid gap-2">
+              {review.questions.map((r) => (
+                <li key={r.position}
+                  className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${r.correct ? 'border-emerald-200 bg-emerald-50' : 'border-red-200 bg-red-50'}`}>
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-xs font-bold text-slate-500">{r.position}</span>
+                  <span className="min-w-0 flex-1 wrap-anywhere">
+                    {r.question}
+                    {!r.correct && <span className="muted mt-1 block text-xs">{r.yourAnswer ? q.yourAnswer(r.yourAnswer) : q.noAnswer}</span>}
+                  </span>
+                  <FontAwesomeIcon icon={r.correct ? faCheck : faXmark} className={`mt-0.5 shrink-0 ${r.correct ? 'text-emerald-600' : 'text-red-700'}`} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
     );
   }
@@ -141,14 +183,24 @@ export default function Quiz() {
           <h1 className="my-5 rounded-2xl bg-navy/5 px-5 py-6 text-center text-xl leading-snug font-extrabold text-navy wrap-anywhere sm:text-2xl">
             {view.question}
           </h1>
+          {feedback && feedback.choice === null && <Alert kind="error">{q.timeUp}</Alert>}
           <div className="grid gap-3 sm:grid-cols-2">
-            {view.options.map((o, i) => (
-              <button key={`${view.position}-${i}`} disabled={busy} onClick={() => answer(i)}
-                className="option group flex min-h-16 items-center gap-4 rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-left font-medium shadow-xs transition hover:-translate-y-0.5 hover:border-navy hover:shadow-md active:scale-[.98] disabled:translate-y-0 disabled:opacity-60">
-                <b className="grid size-10 shrink-0 place-items-center rounded-xl bg-navy/10 text-navy transition-colors group-hover:bg-navy group-hover:text-white group-active:bg-navy-dark">{LETTERS[i]}</b>
-                <span className="wrap-anywhere">{o}</span>
-              </button>
-            ))}
+            {view.options.map((o, i) => {
+              const picked = feedback?.choice === i;
+              return (
+                <button key={`${view.position}-${i}`} disabled={busy} onClick={() => answer(i)}
+                  className={`option group flex min-h-16 items-center gap-4 rounded-2xl border-2 px-4 py-3 text-left font-medium shadow-xs transition hover:-translate-y-0.5 hover:border-navy hover:shadow-md active:scale-[.98] disabled:translate-y-0 disabled:opacity-60 ${
+                    picked ? (feedback.correct ? 'border-emerald-500 bg-emerald-50' : 'border-red-500 bg-red-50') : 'border-slate-200 bg-white'
+                  }`}>
+                  <b className="grid size-10 shrink-0 place-items-center rounded-xl bg-navy/10 text-navy transition-colors group-hover:bg-navy group-hover:text-white group-active:bg-navy-dark">{LETTERS[i]}</b>
+                  <span className="min-w-0 flex-1 wrap-anywhere">{o}</span>
+                  {picked && (
+                    <FontAwesomeIcon icon={feedback.correct ? faCheck : faXmark}
+                      className={`shrink-0 text-xl ${feedback.correct ? 'text-emerald-600' : 'text-red-700'}`} />
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

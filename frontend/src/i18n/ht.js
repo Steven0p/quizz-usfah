@@ -30,10 +30,14 @@ export default {
       ? 'Ou gen yon peman ki poko konfime. Si ou fèk eseye, tann 2-3 minit epi klike "Verifye" nan "Peman ou yo" anba a — pa eseye peye yon lòt fwa.'
       : `Ou gen ${n} peman ki poko konfime. Tann yo verifye nan "Peman ou yo" anba a anvan ou eseye ankò, pou ou pa peye plizyè fwa pou menm tès la.`,
     confirmRetry: 'Ou gen yon lòt peman ki poko konfime. Si l te deja pase, w ap peye de fwa pou menm tès la. Ou vle kontinye kanmenm?',
+    retryTitle: 'Repase tès la', retryRules: 'Peye pri redui sa a pou pase yon dezyèm tès ak kesyon diferan.', retryGone: 'Ofri sa a pa disponib ankò pou tès sa a.',
   },
   quiz: {
     title: 'Tès la', intro: (n, s) => `${n} kesyon, ${s} segonn pou chak. Depi ou klike "Kòmanse", kwonomèt la mache, menm si koneksyon an koupe.`,
     chooseLang: 'Chwazi lang tès la', start: 'Kòmanse', keys: 'Ou ka peze A, B, C, D sou klavye a.', question: (p, n) => `Kesyon ${p} sou ${n}`, seconds: 'segonn', done: 'Tès la fini', yourScore: 'Nòt ou', rank: (r) => `Ou se nimewo ${r} nan klasman mwa a.`,
+    timeUp: 'Tan fini pou kesyon sa a.',
+    reviewTitle: 'Detay repons ou yo', yourAnswer: (a) => `Ou te reponn: ${a}`, noAnswer: 'Ou pa t reponn',
+    retryOffer: (price) => `Pa satisfè ak nòt ou? Repase tès la (kesyon diferan) pou ${price} goud.`,
   },
   ranking: { title: 'Klasman', player: 'Jwè', rank: 'Plas', empty: 'Pa gen okenn tès pou mwa sa a.' },
   winners: { title: 'Gayan yo', empty: 'Poko gen gayan.', paid: 'peye', pending: 'ap verifye' },

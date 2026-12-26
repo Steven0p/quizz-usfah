@@ -1,7 +1,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faGift, faMoneyBillWave, faPlay, faRotate } from '@fortawesome/free-solid-svg-icons';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import moncashLogo from '../assets/pay/moncash.jpg';
 import natcashLogo from '../assets/pay/natcash.png';
@@ -12,6 +12,39 @@ import { Alert, Field, Loaded, Table } from '../ui';
 
 const ORDER = 'kwiz.order';
 const LOGOS = { moncash: moncashLogo, natcash: natcashLogo };
+
+/** Chwazi mwayen peman an (MonCash, NatCash, USSD), ak enstriksyon ki mache ak chwa a. */
+function MethodPicker({ methods, method, setMethod, phone, setPhone }) {
+  const chosen = method || methods[0];
+  return (
+    <>
+      {methods.length > 0 && (
+        <fieldset className="mt-3">
+          <legend className="mx-auto mb-2 text-sm font-semibold">{t.pay.method}</legend>
+          <div className="grid grid-cols-2 gap-3">
+            {methods.map((m) => {
+              const logo = LOGOS[m.replace('_ussd', '')];
+              return (
+                <label key={m} className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-slate-200 bg-white p-2 transition hover:border-navy has-checked:border-navy has-checked:bg-navy/10 has-focus-visible:outline-2 has-focus-visible:outline-navy">
+                  <input type="radio" name="method" value={m} className="sr-only"
+                    checked={chosen === m} onChange={() => setMethod(m)} />
+                  {logo
+                    ? <img src={logo} alt={t.pay.methods[m] ?? m} className="h-12 w-full rounded-lg object-contain" />
+                    : <span className="grid h-12 place-items-center font-semibold">{t.pay.methods[m] ?? m}</span>}
+                  {m.endsWith('_ussd') && <span className="text-xs font-medium" aria-hidden="true">{t.pay.onPhone}</span>}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
+      {chosen?.endsWith('_ussd') && (
+        <Field label={t.pay.payPhone} hint={t.pay.payPhoneHint} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+      )}
+      {t.pay.steps[chosen] && <Alert>{t.pay.steps[chosen]}</Alert>}
+    </>
+  );
+}
 
 export function Pay() {
   const navigate = useNavigate();
@@ -69,32 +102,7 @@ export function Pay() {
         <div className="card my-3 text-center">
           <p className="text-4xl font-extrabold text-navy">{config.priceHtg} <span className="text-base">goud</span></p>
           <p className="muted text-sm">{t.pay.rules}</p>
-          {config.paymentMethods.length > 0 && (
-            <fieldset className="mt-3">
-              <legend className="mx-auto mb-2 text-sm font-semibold">{t.pay.method}</legend>
-              <div className="grid grid-cols-2 gap-3">
-                {config.paymentMethods.map((m) => {
-                  const logo = LOGOS[m.replace('_ussd', '')];
-                  return (
-                    <label key={m} className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-slate-200 bg-white p-2 transition hover:border-navy has-checked:border-navy has-checked:bg-navy/10 has-focus-visible:outline-2 has-focus-visible:outline-navy">
-                      <input type="radio" name="method" value={m} className="sr-only"
-                        checked={(method || config.paymentMethods[0]) === m} onChange={() => setMethod(m)} />
-                      {logo
-                        ? <img src={logo} alt={t.pay.methods[m] ?? m} className="h-12 w-full rounded-lg object-contain" />
-                        : <span className="grid h-12 place-items-center font-semibold">{t.pay.methods[m] ?? m}</span>}
-                      {m.endsWith('_ussd') && <span className="text-xs font-medium" aria-hidden="true">{t.pay.onPhone}</span>}
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-          )}
-          {(method || config.paymentMethods[0])?.endsWith('_ussd') && (
-            <Field label={t.pay.payPhone} hint={t.pay.payPhoneHint} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          )}
-          {t.pay.steps[method || config.paymentMethods[0]] && (
-            <Alert>{t.pay.steps[method || config.paymentMethods[0]]}</Alert>
-          )}
+          <MethodPicker methods={config.paymentMethods} method={method} setMethod={setMethod} phone={phone} setPhone={setPhone} />
           {pendingCount > 0 && !waiting && <Alert>{t.pay.pendingWarn(pendingCount)}</Alert>}
           <Alert error={error} />
           {waiting && <Alert>{t.pay.checking}</Alert>}
@@ -153,6 +161,46 @@ export function PayReturn() {
       {status === 'pending' && <><Alert>{t.pay.pending}</Alert><button className="btn-primary" onClick={() => setAttempt((a) => a + 1)}><FontAwesomeIcon icon={faRotate} />{t.pay.check}</button></>}
       <p><Link to="/peman">{t.pay.history}</Link></p>
     </section>
+  );
+}
+
+/** Repase yon tès pou pri redui a (ofri yon sèl fwa apre yon tès ki te koute pri plen) */
+export function RetryPay() {
+  const { attemptId } = useParams();
+  const navigate = useNavigate();
+  const state = useLoad(() => Promise.all([api.get('/config'), api.get(`/attempts/${attemptId}/review`)]), [attemptId]);
+  const { busy, error, run } = useAction();
+  const [method, setMethod] = useState('');
+  const [phone, setPhone] = useState('');
+
+  const buy = () => run(async () => {
+    const [config] = state.data;
+    const chosen = method || config.paymentMethods[0];
+    const { orderId, redirectUrl } = await api.post(`/attempts/${attemptId}/retry-payment`, {
+      ...(chosen && { method: chosen }), ...(chosen?.endsWith('_ussd') && phone && { phone }),
+    });
+    localStorage.setItem(ORDER, orderId);
+    if (!redirectUrl) navigate('/peman/retou');
+    else if (redirectUrl.startsWith('/')) navigate(redirectUrl);
+    else window.location.assign(redirectUrl);
+  });
+
+  return (
+    <Loaded state={state}>{([config, review]) => {
+      if (!review.retry) return <Navigate to="/klasman" replace />;
+      return (
+        <section>
+          <h1>{t.pay.retryTitle}</h1>
+          <div className="card my-3 text-center">
+            <p className="text-4xl font-extrabold text-navy">{review.retry.priceHtg} <span className="text-base">goud</span></p>
+            <p className="muted text-sm">{t.pay.retryRules}</p>
+            <MethodPicker methods={config.paymentMethods} method={method} setMethod={setMethod} phone={phone} setPhone={setPhone} />
+            <Alert error={error} />
+            <button className="btn-gold" disabled={busy} onClick={buy}><FontAwesomeIcon icon={faGift} />{t.pay.buy(review.retry.priceHtg)}</button>
+          </div>
+        </section>
+      );
+    }}</Loaded>
   );
 }
 

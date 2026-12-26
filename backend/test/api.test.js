@@ -146,6 +146,64 @@ describe('USFAH-Kwiz', () => {
     assert.equal(list.find((p) => p.orderId === fresh.body.orderId).status, 'pending');
   });
 
+  it('chak repons bay yon tchèk/kwa, san janm revele bon repons lan lè li mal', async () => {
+    const kim = await register('Kim Fidbak', '37000036');
+    await pay(kim.token);
+    const state = await startAttempt(kim.user.id, new Date());
+
+    const [q1] = await query('SELECT * FROM attempt_questions WHERE attempt_id=? AND position=1', [state.attemptId]);
+    const wrong1 = (q1.option_order.indexOf(String(q1.correct_index)) + 1) % 4;
+    const afterWrong = await answer(kim.user.id, { position: 1, choice: wrong1 }, new Date());
+    assert.equal(afterWrong.wasCorrect, false);
+    assert.ok(!JSON.stringify(afterWrong).match(/correct_index|correctIndex/i));
+
+    const [q2] = await query('SELECT * FROM attempt_questions WHERE attempt_id=? AND position=2', [state.attemptId]);
+    const right2 = q2.option_order.indexOf(String(q2.correct_index));
+    const afterGood = await answer(kim.user.id, { position: 2, choice: right2 }, new Date());
+    assert.equal(afterGood.wasCorrect, true);
+  });
+
+  it('rekapitilasyon tès la ak ofri repase pou mwatye pri a (yon sèl fwa, sèlman apre yon tès pri plen)', async () => {
+    const lea = await register('Lea Repase', '37000037');
+    await pay(lea.token);
+    const done = await play(lea.user.id, new Date(), 5);
+
+    const review = await api(`/attempts/${done.attemptId}/review`, { token: lea.token });
+    assert.equal(review.status, 200);
+    assert.equal(review.body.questions.length, 20);
+    assert.ok(review.body.questions.some((r) => r.correct === true));
+    assert.ok(review.body.questions.some((r) => r.correct === false));
+    assert.ok(!JSON.stringify(review.body).match(/correct_index|correctIndex/i));
+    assert.equal(review.body.retry.priceHtg, config.retryPriceHtg);
+
+    // Yon lòt kont pa ka wè rekapitilasyon tès sa a
+    const outsider = await register('Dehors Moun', '37000038');
+    assert.equal((await api(`/attempts/${done.attemptId}/review`, { token: outsider.token })).status, 404);
+
+    // Kreye epi konfime peman repase a: pri redui, makè sou tès orijinal la
+    const retryPay = await api(`/attempts/${done.attemptId}/retry-payment`, { token: lea.token, method: 'POST' });
+    assert.equal(retryPay.status, 201);
+    assert.equal(retryPay.body.amount, config.retryPriceHtg);
+    mock.pay(retryPay.body.orderId);
+    await api(`/payments/${retryPay.body.orderId}/verify`, { token: lea.token, method: 'POST' });
+
+    // Ofri a disparèt apre li itilize l yon fwa
+    const after = await api(`/attempts/${done.attemptId}/review`, { token: lea.token });
+    assert.equal(after.body.retry, null);
+    const blocked = await api(`/attempts/${done.attemptId}/retry-payment`, { token: lea.token, method: 'POST' });
+    assert.equal(blocked.body.error.code, 'ALREADY_USED');
+
+    // Tès ki soti nan peman repase a gen kesyon diferan ak premye a
+    const retryDone = await play(lea.user.id, new Date(Date.now() + 1000), 20);
+    const q1 = await query('SELECT question_id FROM attempt_questions WHERE attempt_id=?', [done.attemptId]);
+    const q2 = await query('SELECT question_id FROM attempt_questions WHERE attempt_id=?', [retryDone.attemptId]);
+    assert.ok(!q1.some((a) => q2.some((b) => b.question_id === a.question_id)));
+
+    // Yon tès ki soti nan yon repase pa ka li menm ofri yon lòt repase pou 50 goud
+    const reviewOfRetry = await api(`/attempts/${retryDone.attemptId}/review`, { token: lea.token });
+    assert.equal(reviewOfRetry.body.retry, null);
+  });
+
   it('imèl konfimasyon peman voye yon sèl fwa, pa pou peman ki rejte', async () => {
     const fay = await register('Fay Peman', '37000033');
     mailer.last = null;

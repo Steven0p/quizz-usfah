@@ -9,9 +9,9 @@ import { monthKey } from '../lib/time.js';
 import { activeSubjects } from '../subjects.js';
 import { authenticate, playerOnly } from '../middleware/auth.js';
 import { leaderboard } from '../services/leaderboard.js';
-import { createPayment, verifyPayment } from '../services/payments.js';
+import { createPayment, createRetryPayment, verifyPayment } from '../services/payments.js';
 import { mock } from '../services/providers/mock.js';
-import { answer, currentQuestion, startAttempt } from '../services/quiz.js';
+import { answer, attemptReview, currentQuestion, startAttempt } from '../services/quiz.js';
 import { password, publicUser } from './auth.js';
 
 export const player = Router();
@@ -114,6 +114,16 @@ me.get('/attempts', async (req, res) => {
   const month = monthKey(new Date());
   const row = (await leaderboard(month)).find((r) => r.user_id === req.user.id);
   res.json({ attempts, month, rank: row?.rank_no ?? null });
+});
+
+const attemptId = (req) => parse(z.coerce.number().int().positive(), req.params.id);
+
+me.get('/attempts/:id/review', async (req, res) => res.json(await attemptReview(req.user.id, attemptId(req))));
+
+// Repase tès la pou mwatye pri a: sèlman si premye a te fini e li te koute pri plen an
+me.post('/attempts/:id/retry-payment', playerOnly, paymentLimit, async (req, res) => {
+  const body = parse(z.object({ method: z.string().max(20).optional(), phone: z.string().max(20).optional() }), req.body ?? {});
+  res.status(201).json(await createRetryPayment(req.user, attemptId(req), body));
 });
 
 // ---- /config piblik (paj règleman); klasman ak gayan mande yon kont ----

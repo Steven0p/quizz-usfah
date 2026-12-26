@@ -226,15 +226,52 @@ export async function answer(userId, { position, choice }, now = new Date()) {
     if (q.position !== position || !q.served_at) return view(await advance(conn, attempt, now), now);
 
     const chosen = choice === null ? null : Number(q.option_order[choice]);
+    const wasCorrect = chosen === q.correct_index;
     await query(
       `UPDATE attempt_questions SET answered_at=?, chosen_index=?, awarded=?
        WHERE attempt_id=? AND position=?`,
-      [now, chosen, chosen === q.correct_index ? q.points : 0, attempt.id, position], conn,
+      [now, chosen, wasCorrect ? q.points : 0, attempt.id, position], conn,
     );
-    return view(await advance(conn, attempt, now), now);
+    return { ...view(await advance(conn, attempt, now), now), wasCorrect };
   });
   if (result.status === 'finished') await emailScore(userId, result.score);
   return result;
+}
+
+/**
+ * Rekapitilasyon apre tès la fini: pou chak kesyon, si repons li te bon, ak sa li te reponn.
+ * PA JANM voye bon repons lan lè li twonpe: sèl bagay ki kite sèvè a se pwòp chwa jwè a.
+ */
+export async function attemptReview(userId, attemptId) {
+  const [attempt] = await query(
+    `SELECT a.id, a.status, p.amount_htg FROM attempts a JOIN payments p ON p.id = a.payment_id
+     WHERE a.id=? AND a.user_id=?`, [attemptId, userId],
+  );
+  if (!attempt) fail(404, 'NOT_FOUND', 'Tès sa a pa egziste');
+  if (attempt.status === 'in_progress') fail(409, 'IN_PROGRESS', 'Tès sa a poko fini');
+
+  const rows = await query(
+    `SELECT position, body, options, chosen_index, correct_index FROM attempt_questions
+     WHERE attempt_id=? ORDER BY position`, [attemptId],
+  );
+  const questions = rows.map((q) => {
+    const options = typeof q.options === 'string' ? JSON.parse(q.options) : q.options;
+    return {
+      position: q.position,
+      question: q.body,
+      correct: q.chosen_index !== null && q.chosen_index === q.correct_index,
+      yourAnswer: q.chosen_index === null ? null : options[q.chosen_index],
+    };
+  });
+
+  let retry = null;
+  if (attempt.status === 'finished' && attempt.amount_htg === config.priceHtg) {
+    const [already] = await query(
+      `SELECT id FROM payments WHERE retry_of_attempt_id=? AND status='confirmed'`, [attemptId],
+    );
+    if (!already) retry = { priceHtg: config.retryPriceHtg };
+  }
+  return { questions, retry };
 }
 
 /** Fèmen tès moun abandone yo. */

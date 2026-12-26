@@ -21,6 +21,7 @@ export const config = {
     socketPath: env.DB_SOCKET || undefined,
   },
   priceHtg: int('TEST_PRICE_HTG', 100),
+  retryPriceHtg: int('RETRY_PRICE_HTG', 50),
   prizeHtg: int('PRIZE_HTG', 10000),
   mix: { easy: int('MIX_EASY', 7), medium: int('MIX_MEDIUM', 7), hard: int('MIX_HARD', 6) },
   points: { easy: 10, medium: 15, hard: 20 },
@@ -48,8 +49,8 @@ export const config = {
   },
 };
 
-if (config.paymentProvider === 'plopplop' && (!config.plopplop.clientId || config.priceHtg < 20)) {
-  throw new Error('Plop Plop bezwen PLOPPLOP_CLIENT_ID ak TEST_PRICE_HTG >= 20');
+if (config.paymentProvider === 'plopplop' && (!config.plopplop.clientId || config.priceHtg < 20 || config.retryPriceHtg < 20)) {
+  throw new Error('Plop Plop bezwen PLOPPLOP_CLIENT_ID, TEST_PRICE_HTG ak RETRY_PRICE_HTG >= 20');
 }
 if (config.env === 'production' && config.paymentProvider === 'mock') {
   throw new Error('PAYMENT_PROVIDER=mock entèdi an pwodiksyon');

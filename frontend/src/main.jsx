@@ -6,7 +6,7 @@ import { BottomBar, Header, STAFF } from './nav';
 import { t } from './i18n';
 import { Home, Rules } from './pages/Home';
 import { Forgot, Login, Register } from './pages/Account';
-import { MockPay, Pay, PayReturn } from './pages/Pay';
+import { MockPay, Pay, PayReturn, RetryPay } from './pages/Pay';
 import Quiz from './pages/Quiz';
 import { History, Leaderboard, Winners } from './pages/Lists';
 import { Profile } from './pages/Profile';
@@ -36,6 +36,7 @@ function Layout() {
           <Route path="/peman" element={<Private><Pay /></Private>} />
           <Route path="/peman/retou" element={<Private><PayReturn /></Private>} />
           <Route path="/peman/mock" element={<Private><MockPay /></Private>} />
+          <Route path="/peman/repase/:attemptId" element={<Private><RetryPay /></Private>} />
           <Route path="/tes" element={<Private><Quiz /></Private>} />
           <Route path="/istorik" element={<Private><History /></Private>} />
           <Route path="/pwofil" element={<Private><Profile /></Private>} />
