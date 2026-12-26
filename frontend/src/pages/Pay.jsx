@@ -38,7 +38,10 @@ export function Pay() {
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [waiting, last, reload]);
 
+  const pendingCount = state.data?.[1].payments.filter((p) => p.status === 'pending').length ?? 0;
+
   const buy = () => run(async () => {
+    if (pendingCount > 0 && !window.confirm(t.pay.confirmRetry)) return;
     const [config] = state.data;
     const chosen = method || config.paymentMethods[0];
     const { orderId, redirectUrl } = await api.post('/payments', {
@@ -89,6 +92,10 @@ export function Pay() {
           {(method || config.paymentMethods[0])?.endsWith('_ussd') && (
             <Field label={t.pay.payPhone} hint={t.pay.payPhoneHint} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
           )}
+          {t.pay.steps[method || config.paymentMethods[0]] && (
+            <Alert>{t.pay.steps[method || config.paymentMethods[0]]}</Alert>
+          )}
+          {pendingCount > 0 && !waiting && <Alert>{t.pay.pendingWarn(pendingCount)}</Alert>}
           <Alert error={error} />
           {waiting && <Alert>{t.pay.checking}</Alert>}
           <button className="btn-primary" disabled={busy} onClick={buy}><FontAwesomeIcon icon={faGift} />{t.pay.buy(config.priceHtg)}</button>

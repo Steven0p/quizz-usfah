@@ -15,11 +15,21 @@ export default {
   pay: {
     title: 'Peman', available: (n) => `Ou gen ${n} tès ki peye epi ki poko sèvi.`, buy: (price) => `Peye ${price} goud`, go: 'Ale nan tès la',
     rules: 'Yon peman bay yon sèl tès. Yon foto ekran pa yon prèv peman: tès la louvri lè founisè a konfime.',
-    checking: 'N ap verifye peman an…', pending: 'Peman an poko konfime.', confirmed: 'Peman an konfime.', check: 'Verifye', none: 'Pa gen peman an atant.',
+    checking: 'N ap verifye peman an…', pending: 'Peman an poko konfime. Si ou poko apwouve l sou telefòn ou oswa sou paj founisè a, fè l kounye a; si ou deja fè l, tann kèk segonn epi peze "Verifye". Pa kòmanse yon lòt peman.', confirmed: 'Peman an konfime.', check: 'Verifye', none: 'Pa gen peman an atant.',
     method: 'Mwayen peman', onPhone: 'sou telefòn (USSD)', payPhone: 'Nimewo pou peye', payPhoneHint: 'Kite l vid pou sèvi ak nimewo kont ou',
     methods: { moncash: 'MonCash', natcash: 'NatCash', kashpaw: 'Kashpaw', moncash_ussd: 'MonCash (sou telefòn, USSD)', natcash_ussd: 'NatCash (sou telefòn, USSD)' },
     mockTitle: 'Peman demo', mockLead: 'Mòd devlopman: pa gen lajan reyèl.', mockPay: 'Similye peman an', history: 'Peman ou yo', used: 'sèvi',
     states: { pending: 'an atant', confirmed: 'konfime', failed: 'echwe', refunded: 'ranbouse' },
+    steps: {
+      moncash: 'Ou pral ale sou paj MonCash. Antre nimewo MonCash ou, epi apwouve demand peman an. Ou va tounen isit la otomatikman lè ou fini.',
+      natcash: 'Ou pral ale sou paj NatCash. Apre ou fin peye, NatCash ka montre ou yon paj piblisite: se nòmal, pa yon erè. Tounen sou sit nou an — nou ap verifye peman an pou ou menmsi ou pa tounen otomatikman.',
+      moncash_ussd: 'Ou pral resevwa yon demand sou telefòn ou. Antre kòd PIN MonCash ou pou apwouve peman an. Pa kite paj sa a.',
+      natcash_ussd: 'Ou pral resevwa yon demand sou telefòn ou. Antre kòd PIN NatCash ou pou apwouve peman an. Pa kite paj sa a.',
+    },
+    pendingWarn: (n) => n === 1
+      ? 'Ou gen yon peman ki poko konfime. Si ou fèk eseye, tann 2-3 minit epi klike "Verifye" nan "Peman ou yo" anba a — pa eseye peye yon lòt fwa.'
+      : `Ou gen ${n} peman ki poko konfime. Tann yo verifye nan "Peman ou yo" anba a anvan ou eseye ankò, pou ou pa peye plizyè fwa pou menm tès la.`,
+    confirmRetry: 'Ou gen yon lòt peman ki poko konfime. Si l te deja pase, w ap peye de fwa pou menm tès la. Ou vle kontinye kanmenm?',
   },
   quiz: {
     title: 'Tès la', intro: (n, s) => `${n} kesyon, ${s} segonn pou chak. Depi ou klike "Kòmanse", kwonomèt la mache, menm si koneksyon an koupe.`,
