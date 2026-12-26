@@ -149,6 +149,9 @@ describe('USFAH-Kwiz', () => {
     const done = await play(ana.user.id, new Date());
     assert.equal(done.score, 295);
     assert.equal((await api('/attempts', { token: ana.token, method: 'POST' })).status, 402);
+    // Imèl rezilta a voye apre tès la fini
+    assert.equal(mailer.last.to, ana.user.email);
+    assert.match(mailer.last.text, /295\/295/);
   });
 
   it('repons apre tan an pa konte; tès abandone a fèmen', async () => {
@@ -165,6 +168,9 @@ describe('USFAH-Kwiz', () => {
     const [a] = await query('SELECT * FROM attempts WHERE id=?', [s.attemptId]);
     assert.equal(a.status, 'finished');
     assert.equal(a.score, 0);
+    // Imèl rezilta a voye menm pou tès abandone sweepAttempts fèmen yo
+    assert.equal(mailer.last.to, bob.user.email);
+    assert.match(mailer.last.text, /0\/295/);
   });
 
   it('klasman: pi bon tès, egalite pa dire, limit minwi; fèmti mwa a', async () => {

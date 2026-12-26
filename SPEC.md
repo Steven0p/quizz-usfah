@@ -70,6 +70,7 @@ Detay: `backend/sql/schema.sql`.
 - Jwè a chwazi lang tès la (kreyòl oswa franse). Chak kesyon dwe gen toude vèsyon yo.
 - Kesyon yo chwazi o aza. Yon jwè pa janm wè menm kesyon an de fwa; lè pa gen ase kesyon nèf, peman an refize.
 - Klasman: pi bon tès chak jwè; lòd: nòt (plis), dire (mwens), lè li fini (pi bonè).
+- Lè yon tès fini (jwè a reponn tout kesyon, oswa li abandone l epi li ekspire), jwè a resevwa yon imèl ak nòt li.
 - Mwa a fèmen 2 minit apre minwi. Klasman an kopye nan `rankings`; 1e a vin gayan `pending`.
 - Si gayan an diskalifye, dezyèm nan pran plas li.
 

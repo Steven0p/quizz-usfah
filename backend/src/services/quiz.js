@@ -4,6 +4,28 @@ import { shuffle } from '../lib/crypto.js';
 import { fail } from '../lib/errors.js';
 import { haitiDay, monthKey } from '../lib/time.js';
 import { activeSubjects } from '../subjects.js';
+import { mailer } from './mailer.js';
+
+const maxScore = config.points.easy * config.mix.easy
+  + config.points.medium * config.mix.medium + config.points.hard * config.mix.hard;
+
+/** Voye imèl rezilta a apre tès la fini. Pa dwe janm kraze repons API a. */
+async function emailScore(userId, score) {
+  try {
+    const [user] = await query('SELECT name, email FROM users WHERE id=?', [userId]);
+    if (!user?.email) return;
+    await mailer.send(
+      user.email,
+      'Rezilta tès USFAH-Kwiz ou',
+      `Bonjou ${user.name},\n\n`
+      + `Ou fèk fini yon tès sou USFAH-Kwiz. Nòt ou: ${score}/${maxScore} pwen.\n\n`
+      + `Pi bon tès ou nan mwa a konte pou klasman an ak pou genyen pri a. Kontinye eseye pou amelyore nòt ou!\n\n`
+      + `USFAH-Kwiz`,
+    );
+  } catch (err) {
+    console.error('emailScore echwe:', err.message);
+  }
+}
 
 /**
  * Kesyon jwè a PA JANM wè: ni menm kesyon an, ni yon kopi ki gen menm tèks la
@@ -183,16 +205,18 @@ export function startAttempt(userId, now = new Date(), lang = 'ht') {
   });
 }
 
-export function currentQuestion(userId, now = new Date()) {
-  return tx(async (conn) => {
+export async function currentQuestion(userId, now = new Date()) {
+  const result = await tx(async (conn) => {
     const attempt = await lockOpenAttempt(conn, userId);
     if (!attempt) fail(404, 'NO_ATTEMPT', 'Ou pa gen tès ki ouvè');
     return view(await advance(conn, attempt, now), now);
   });
+  if (result.status === 'finished') await emailScore(userId, result.score);
+  return result;
 }
 
-export function answer(userId, { position, choice }, now = new Date()) {
-  return tx(async (conn) => {
+export async function answer(userId, { position, choice }, now = new Date()) {
+  const result = await tx(async (conn) => {
     const attempt = await lockOpenAttempt(conn, userId);
     if (!attempt) fail(404, 'NO_ATTEMPT', 'Ou pa gen tès ki ouvè');
     const state = await advance(conn, attempt, now, false);
@@ -209,6 +233,8 @@ export function answer(userId, { position, choice }, now = new Date()) {
     );
     return view(await advance(conn, attempt, now), now);
   });
+  if (result.status === 'finished') await emailScore(userId, result.score);
+  return result;
 }
 
 /** Fèmen tès moun abandone yo. */
@@ -217,11 +243,13 @@ export async function sweepAttempts(now = new Date()) {
     `SELECT id FROM attempts WHERE status='in_progress' AND expires_at <= ?`, [now], pool,
   );
   for (const { id } of stale) {
-    await tx(async (conn) => {
+    const result = await tx(async (conn) => {
       const [a] = await query(
         `SELECT * FROM attempts WHERE id=? AND status='in_progress' FOR UPDATE`, [id], conn,
       );
-      if (a) await finish(conn, a, a.expires_at);
+      if (!a) return null;
+      return { ...(await finish(conn, a, a.expires_at)), userId: a.user_id };
     });
+    if (result) await emailScore(result.userId, result.score);
   }
 }
