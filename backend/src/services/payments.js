@@ -3,6 +3,7 @@ import { config } from '../config.js';
 import { query, tx } from '../db.js';
 import { audit } from '../lib/audit.js';
 import { fail } from '../lib/errors.js';
+import { mailer } from './mailer.js';
 import { moncash } from './providers/moncash.js';
 import { testsAvailable } from './quiz.js';
 import { mock } from './providers/mock.js';
@@ -15,6 +16,23 @@ const unavailable = (err) => {
   console.error(err.message);
   fail(502, 'PROVIDER_UNAVAILABLE', 'Founisè peman an pa reponn. Eseye ankò');
 };
+
+/** Voye imèl konfimasyon peman an. Pa dwe janm kraze konfimasyon an. */
+async function emailPaymentConfirmed(userId, amount) {
+  try {
+    const [user] = await query('SELECT name, email FROM users WHERE id=?', [userId]);
+    if (!user?.email) return;
+    await mailer.send(
+      user.email,
+      'Peman ou konfime',
+      `Bonjou ${user.name},\n\n`
+      + `Nou konfime peman ${amount} goud ou a sou USFAH-Kwiz. Ou gen yon tès ki disponib pou ou pase kounye a.\n\n`
+      + `USFAH-Kwiz`,
+    );
+  } catch (err) {
+    console.error('emailPaymentConfirmed echwe:', err.message);
+  }
+}
 
 export async function createPayment(user, { method, phone } = {}) {
   if (config.paymentProvider === 'none') fail(503, 'PAYMENTS_CLOSED', 'Peman yo poko louvri. Tounen byento');
@@ -66,6 +84,7 @@ export async function verifyPayment(orderId) {
   }
 
   const payer = result.payer ?? payment.payer;
+  let justConfirmed = false;
   try {
     await tx(async (conn) => {
       const r = await query(
@@ -75,6 +94,7 @@ export async function verifyPayment(orderId) {
         conn,
       );
       if (!r.affectedRows) return;
+      justConfirmed = true;
       await audit(null, 'payment.confirmed', 'payment', payment.id, { txn: result.transactionId }, conn);
       // Menm nimewo peyè sou plizyè kont = sispèk, yon moun dwe verifye
       if (payer) {
@@ -95,5 +115,6 @@ export async function verifyPayment(orderId) {
     await audit(null, 'payment.duplicate_txn', 'payment', payment.id, { txn: result.transactionId });
     return 'pending';
   }
+  if (justConfirmed) await emailPaymentConfirmed(payment.user_id, payment.amount_htg);
   return 'confirmed';
 }

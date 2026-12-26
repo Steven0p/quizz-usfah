@@ -71,6 +71,7 @@ Detay: `backend/sql/schema.sql`.
 - Kesyon yo chwazi o aza. Yon jwè pa janm wè menm kesyon an de fwa; lè pa gen ase kesyon nèf, peman an refize.
 - Klasman: pi bon tès chak jwè; lòd: nòt (plis), dire (mwens), lè li fini (pi bonè).
 - Lè yon tès fini (jwè a reponn tout kesyon, oswa li abandone l epi li ekspire), jwè a resevwa yon imèl ak nòt li.
+- Lè yon peman konfime (webhook, verifikasyon jwè a, oswa travay otomatik la), jwè a resevwa yon imèl yon sèl fwa.
 - Mwa a fèmen 2 minit apre minwi. Klasman an kopye nan `rankings`; 1e a vin gayan `pending`.
 - Si gayan an diskalifye, dezyèm nan pran plas li.
 

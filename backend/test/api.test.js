@@ -131,6 +131,18 @@ describe('USFAH-Kwiz', () => {
     assert.equal(v.body.status, 'pending');
   });
 
+  it('imèl konfimasyon peman voye yon sèl fwa, pa pou peman ki rejte', async () => {
+    const fay = await register('Fay Peman', '37000033');
+    mailer.last = null;
+    const orderId = await pay(fay.token);
+    assert.equal(mailer.last.to, fay.user.email);
+    assert.match(mailer.last.text, new RegExp(`${config.priceHtg} goud`));
+    mailer.last = null;
+    // Menm peman an deja konfime: dezyèm apèl la pa voye yon lòt imèl
+    await api(`/payments/${orderId}/verify`, { token: fay.token, method: 'POST' });
+    assert.equal(mailer.last, null);
+  });
+
   it('menm konfimasyon de fwa bay yon sèl tès; repons yo pa parèt; nòt maksimòm 295', async () => {
     const orderId = await pay(ana.token);
     await api(`/payments/${orderId}/verify`, { token: ana.token, method: 'POST' });
