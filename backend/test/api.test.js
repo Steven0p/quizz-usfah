@@ -12,6 +12,7 @@ const { createApp } = await import('../src/app.js');
 const { mock } = await import('../src/services/providers/mock.js');
 const { mailer } = await import('../src/services/mailer.js');
 const { startAttempt, answer, currentQuestion, sweepAttempts } = await import('../src/services/quiz.js');
+const { expireStalePayments } = await import('../src/services/payments.js');
 const { closeFinishedMonths, leaderboard } = await import('../src/services/leaderboard.js');
 const { hashPassword } = await import('../src/lib/crypto.js');
 const { monthKey } = await import('../src/lib/time.js');
@@ -129,6 +130,20 @@ describe('USFAH-Kwiz', () => {
     mock.pay(p.body.orderId, { amount: 1 });
     const v = await api(`/payments/${p.body.orderId}/verify`, { token: ana.token, method: 'POST' });
     assert.equal(v.body.status, 'pending');
+  });
+
+  it('peman ki rete an atant plis pase 24è vin echwe; sa ki pi fre yo rete an atant', async () => {
+    const gad = await register('Gad Peman', '37000035');
+    const fresh = await api('/payments', { token: gad.token, method: 'POST' });
+    const stale = await api('/payments', { token: gad.token, method: 'POST' });
+    await query('UPDATE payments SET created_at=? WHERE order_id=?',
+      [new Date(Date.now() - 25 * 3600_000), stale.body.orderId]);
+
+    await expireStalePayments(new Date(Date.now() - 24 * 3600_000));
+
+    const list = (await api('/payments', { token: gad.token })).body.payments;
+    assert.equal(list.find((p) => p.orderId === stale.body.orderId).status, 'failed');
+    assert.equal(list.find((p) => p.orderId === fresh.body.orderId).status, 'pending');
   });
 
   it('imèl konfimasyon peman voye yon sèl fwa, pa pou peman ki rejte', async () => {

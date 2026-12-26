@@ -2,7 +2,7 @@ import { createApp } from './app.js';
 import { config } from './config.js';
 import { pool, query } from './db.js';
 import { closeFinishedMonths } from './services/leaderboard.js';
-import { verifyPayment } from './services/payments.js';
+import { expireStalePayments, verifyPayment } from './services/payments.js';
 
 /** Travay chak minit. Re-verifye peman yo si jwè a pa t retounen sou sit la. */
 async function jobs() {
@@ -18,6 +18,8 @@ async function jobs() {
     await query('UPDATE payments SET checked_at=? WHERE order_id=?', [new Date(), p.order_id]);
     await verifyPayment(p.order_id).catch((e) => console.error('verify', p.order_id, e.message));
   }
+  // Apre 24è nou sispann re-verifye yo (anwo a): si yo poko konfime, yo echwe pou tout bon
+  await expireStalePayments(new Date(now - 24 * 3600_000));
   await query('DELETE FROM sessions WHERE expires_at < ?', [now]);
 }
 

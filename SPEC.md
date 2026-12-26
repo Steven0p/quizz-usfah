@@ -72,6 +72,7 @@ Detay: `backend/sql/schema.sql`.
 - Klasman: pi bon tès chak jwè; lòd: nòt (plis), dire (mwens), lè li fini (pi bonè).
 - Lè yon tès fini (jwè a reponn tout kesyon, oswa li abandone l epi li ekspire), jwè a resevwa yon imèl ak nòt li.
 - Lè yon peman konfime (webhook, verifikasyon jwè a, oswa travay otomatik la), jwè a resevwa yon imèl yon sèl fwa.
+- Yon peman ki rete `pending` plis pase 24è (founisè a pa janm reponn "peye") vin `failed` otomatikman; nou sispann re-verifye l.
 - Mwa a fèmen 2 minit apre minwi. Klasman an kopye nan `rankings`; 1e a vin gayan `pending`.
 - Si gayan an diskalifye, dezyèm nan pran plas li.
 

@@ -118,3 +118,8 @@ export async function verifyPayment(orderId) {
   if (justConfirmed) await emailPaymentConfirmed(payment.user_id, payment.amount_htg);
   return 'confirmed';
 }
+
+/** Peman ki rete 'pending' depi pase `cutoff` pa gen espwa ankò (nou sispann re-verifye yo): make yo echwe. */
+export async function expireStalePayments(cutoff) {
+  await query(`UPDATE payments SET status='failed' WHERE status='pending' AND created_at <= ?`, [cutoff]);
+}
