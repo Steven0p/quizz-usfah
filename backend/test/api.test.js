@@ -248,7 +248,7 @@ describe('USFAH-Kwiz', () => {
     const [q] = await query('SELECT * FROM attempt_questions WHERE attempt_id=? AND position=1', [s.attemptId]);
     assert.equal(q.chosen_index, null);
     assert.equal(q.awarded, 0);
-    assert.equal((await currentQuestion(bob.user.id, new Date(t0.getTime() + 65_000))).secondsLeft, 15);
+    assert.equal((await currentQuestion(bob.user.id, new Date(t0.getTime() + 62_000))).secondsLeft, 3);
     await sweepAttempts(new Date(t0.getTime() + 31 * 60_000));
     const [a] = await query('SELECT * FROM attempts WHERE id=?', [s.attemptId]);
     assert.equal(a.status, 'finished');
