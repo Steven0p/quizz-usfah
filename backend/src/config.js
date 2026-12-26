@@ -37,7 +37,7 @@ export const config = {
     baseUrl: (env.PLOPPLOP_BASE_URL || 'https://plopplop.solutionip.app').replace(/\/$/, ''),
     clientId: env.PLOPPLOP_CLIENT_ID || '',
     clientSecret: env.PLOPPLOP_CLIENT_SECRET || '',
-    methods: (env.PLOPPLOP_METHODS || 'moncash,natcash,moncash_ussd,natcash_ussd').split(',').map((m) => m.trim()),
+    methods: (env.PLOPPLOP_METHODS || 'moncash,natcash,moncash_ussd').split(',').map((m) => m.trim()),
     // Retrait = vrè lajan k ap soti. Fèmen toutotan ou pa mete 'on'.
     payouts: env.PLOPPLOP_PAYOUTS === 'on',
   },

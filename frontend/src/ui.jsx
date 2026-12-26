@@ -27,7 +27,7 @@ export function Loaded({ state, children }) {
   return state.data ? children(state.data) : <Spinner />;
 }
 
-export const Mark = () => <img className="mx-auto mb-3 size-16" src="/brand/symbol.svg" alt="" width="64" height="64" />;
+export const Mark = () => <img className="mx-auto mb-3 size-28" src="/usfah.png" alt="Université Saint François d’Assise d’Haïti" width="112" height="112" />;
 
 export function Field({ label, hint, type, ...props }) {
   const [show, setShow] = useState(false);

@@ -32,7 +32,7 @@ export function Header({ snow, onSnow }) {
   return (
     <header className="sticky top-0 z-20 bg-navy text-white shadow-md">
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
-        <Link to="/" className="shrink-0"><img src="/brand/horizontal-reversed.svg" alt="USFAH-Kwiz" className="h-8 w-auto sm:h-9" /></Link>
+        <Link to="/" className="flex shrink-0 items-center gap-2 no-underline"><img src="/usfah.png" alt="" width="40" height="40" className="size-10 rounded-full bg-white" /><span className="text-lg font-extrabold text-white">USFAH-Kwiz</span></Link>
         {isNoel && (
           <button type="button" onClick={onSnow} aria-pressed={snow} title={snow ? t.season.snowOff : t.season.snowOn} aria-label={snow ? t.season.snowOff : t.season.snowOn}
             className={`ml-auto grid size-10 place-items-center rounded-full hover:bg-white/10 ${snow ? 'text-white' : 'text-white/40'}`}>

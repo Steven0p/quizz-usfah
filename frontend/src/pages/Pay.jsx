@@ -3,12 +3,15 @@ import { faGift, faMoneyBillWave, faPlay, faRotate } from '@fortawesome/free-sol
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
+import moncashLogo from '../assets/pay/moncash.jpg';
+import natcashLogo from '../assets/pay/natcash.png';
 import { date } from '../format';
 import { useAction, useLoad } from '../hooks';
 import { t } from '../i18n';
 import { Alert, Field, Loaded, Table } from '../ui';
 
 const ORDER = 'kwiz.order';
+const LOGOS = { moncash: moncashLogo, natcash: natcashLogo };
 
 export function Pay() {
   const navigate = useNavigate();
@@ -64,12 +67,24 @@ export function Pay() {
           <p className="text-4xl font-extrabold text-navy">{config.priceHtg} <span className="text-base">goud</span></p>
           <p className="muted text-sm">{t.pay.rules}</p>
           {config.paymentMethods.length > 0 && (
-            <label className="field mt-3 text-left">
-              <span>{t.pay.method}</span>
-              <select value={method || config.paymentMethods[0]} onChange={(e) => setMethod(e.target.value)}>
-                {config.paymentMethods.map((m) => <option key={m} value={m}>{t.pay.methods[m] ?? m}</option>)}
-              </select>
-            </label>
+            <fieldset className="mt-3">
+              <legend className="mx-auto mb-2 text-sm font-semibold">{t.pay.method}</legend>
+              <div className="grid grid-cols-2 gap-3">
+                {config.paymentMethods.map((m) => {
+                  const logo = LOGOS[m.replace('_ussd', '')];
+                  return (
+                    <label key={m} className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-slate-200 bg-white p-2 transition hover:border-navy has-checked:border-navy has-checked:bg-navy/10 has-focus-visible:outline-2 has-focus-visible:outline-navy">
+                      <input type="radio" name="method" value={m} className="sr-only"
+                        checked={(method || config.paymentMethods[0]) === m} onChange={() => setMethod(m)} />
+                      {logo
+                        ? <img src={logo} alt={t.pay.methods[m] ?? m} className="h-12 w-full rounded-lg object-contain" />
+                        : <span className="grid h-12 place-items-center font-semibold">{t.pay.methods[m] ?? m}</span>}
+                      {m.endsWith('_ussd') && <span className="text-xs font-medium" aria-hidden="true">{t.pay.onPhone}</span>}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
           )}
           {(method || config.paymentMethods[0])?.endsWith('_ussd') && (
             <Field label={t.pay.payPhone} hint={t.pay.payPhoneHint} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />

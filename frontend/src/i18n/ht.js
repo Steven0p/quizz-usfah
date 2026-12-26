@@ -16,7 +16,7 @@ export default {
     title: 'Peman', available: (n) => `Ou gen ${n} tès ki peye epi ki poko sèvi.`, buy: (price) => `Peye ${price} goud`, go: 'Ale nan tès la',
     rules: 'Yon peman bay yon sèl tès. Yon foto ekran pa yon prèv peman: tès la louvri lè founisè a konfime.',
     checking: 'N ap verifye peman an…', pending: 'Peman an poko konfime.', confirmed: 'Peman an konfime.', check: 'Verifye', none: 'Pa gen peman an atant.',
-    method: 'Mwayen peman', payPhone: 'Nimewo pou peye', payPhoneHint: 'Kite l vid pou sèvi ak nimewo kont ou',
+    method: 'Mwayen peman', onPhone: 'sou telefòn (USSD)', payPhone: 'Nimewo pou peye', payPhoneHint: 'Kite l vid pou sèvi ak nimewo kont ou',
     methods: { moncash: 'MonCash', natcash: 'NatCash', kashpaw: 'Kashpaw', moncash_ussd: 'MonCash (sou telefòn, USSD)', natcash_ussd: 'NatCash (sou telefòn, USSD)' },
     mockTitle: 'Peman demo', mockLead: 'Mòd devlopman: pa gen lajan reyèl.', mockPay: 'Similye peman an', history: 'Peman ou yo', used: 'sèvi',
     states: { pending: 'an atant', confirmed: 'konfime', failed: 'echwe', refunded: 'ranbouse' },
